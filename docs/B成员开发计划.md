@@ -11,7 +11,7 @@
 > 本机可用仓库：`E:\大学文件\StudentMS`。第一版核查时工作树为 main 56eb860；本批已在本地创建并切换到 `feature/b-db-objects`（基于 develop efa4f2e）；main/develop 未改动，未推送、未合并。
 > 本机没有可用的 `git` 命令行，因此通过 Python 读取/克隆/操作仓库；**没有执行** `reset --hard`、`git clean` 或任何会删除用户文件的命令。
 >
-> **本批实际执行状态（2026-12-20 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。视图与三个学生触发器已在隔离测试库 `studentms_b_test_20261220` 中以专用账号 `b_test` 实际执行，**T01~T13、T20a、T21、T22 已实际通过**；详情见 `database/tests/RUN_RECORD.md`。`sp_ChangeClassID`、接口、页面仍未实现；root 密码待用户自行设置。
+> **本批实际执行状态（2026-12-20 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。视图与三个学生触发器已在隔离测试库 `studentms_b_test_20261220` 中以专用账号 `b_test` 实际执行，**T01~T13、T20a、T21、T22 已实际通过**；详情见 `database/tests/RUN_RECORD.md`。`sp_ChangeClassID`、接口、页面仍未实现；root 密码已由用户自行设置并验证无密码登录失败。
 
 标记约定：
 - **【已核验事实】**：直接来自仓库文件、Git 历史或 GitHub 元数据。
@@ -136,7 +136,7 @@
 
 **A. 当前必须确认（只阻塞相应对接，不阻塞本批视图和三个学生触发器）**
 
-1. **MySQL 测试环境（已解决）**：已安装 MySQL 8.0.46（≥8.0.16），服务 `MySQL80` 运行中；已创建测试库 `studentms_b_test_20261220` 与专用账号 `b_test`；视图/三个触发器已实际测试通过。root 密码待用户自行设置。
+1. **MySQL 测试环境（已解决）**：已安装 MySQL 8.0.46（≥8.0.16），服务 `MySQL80` 运行中；已创建测试库 `studentms_b_test_20261220` 与专用账号 `b_test`；视图/三个触发器已实际测试通过。root 密码已由用户自行设置并验证无密码登录失败。
 2. **测试基线来源**：main 的 `database/er/StudentMS.sql`（56eb860）目前没有进入 develop。B 以只读方式保存其测试用副本并记录来源提交；等 A 交付 `02_create_tables.sql` 后切换为公共脚本，不改本次测试逻辑。需 A 确认此临时方式。
 3. **初始化顺序**：本批测试使用“先建表、再装触发器、再插入学生，人数列默认/0”的顺序；最终 `03_insert_data.sql` 是否按此顺序由 A 确认（详见 4.6 / 5.2）。
 
@@ -1234,7 +1234,7 @@ ORDER BY Kind, ID;
 
 - 已在本地从 develop（efa4f2e）创建并切换到 `feature/b-db-objects`；`main`、`develop` 未修改；未推送、未合并。
 - 本批新增/修改：`docs/B成员开发计划.md`、`database/04_create_views.sql`、`database/05_create_triggers.sql`、`database/tests/**`（含 baseline 只读副本、测试脚本、README、RUN_RECORD）。公共表结构、A 的建表脚本、C 的公共框架均未修改。
-- 已安装 MySQL 8.0.46（服务器+命令行客户端），未改动 SQL Server；未安装项目依赖（Python/npm）。已连接的是本次新建的 MySQL 测试库 `studentms_b_test_20261220`，未连接现有业务库；已实际执行 T01~T13、T20a、T21、T22 并记录。root 当前为空密码，待用户按 `D:\MySQL\set_root_password.bat` 自行设置。
+- 已安装 MySQL 8.0.46（服务器+命令行客户端），未改动 SQL Server；未安装项目依赖（Python/npm）。已连接的是本次新建的 MySQL 测试库 `studentms_b_test_20261220`，未连接现有业务库；已实际执行 T01~T13、T20a、T21、T22 并记录。root 密码已由用户自行设置并验证无密码登录失败。
 - `database/06_create_procedures.sql`、第四个班级改系触发器、FastAPI 接口、前端页面均未开始。
 - 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。下一批准入仍以第 2.3 节外键更新策略、事务归属和页面分工等确认事项为前提（MySQL 环境已解决）。
 

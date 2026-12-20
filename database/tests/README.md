@@ -14,7 +14,7 @@
 - Windows 服务：`MySQL80`，正在运行，启动类型 Automatic；端口 3306，仅监听 `127.0.0.1`。
 - 测试库 `studentms_b_test_20261220` 已创建；专用测试账号 `b_test` 已创建，仅有测试库级权限，不使用 root 跑日常测试。
 - 本批 **T01~T13、T20a、T21、T22 已实际执行通过**；T14 及之后未实现。实际结果和日志见 `RUN_RECORD.md` 与 `logs/`。
-- root 当前密码为空，需要用户自行设置（`D:\MySQL\set_root_password.bat`），密码不写入仓库/日志。
+- root 密码已由用户自行设置（未写入仓库/日志）；无密码登录已被拒绝（1045）。以后修改可运行 `D:\MySQL\set_root_password.bat`。
 
 > 首次执行时 `05_create_triggers.sql` 因 binlog + 非 SUPER 账号返回 1419；已在服务器配置 `log_bin_trust_function_creators=1` 并重启，未给测试账号授予 SUPER。详见 `RUN_RECORD.md`。
 
@@ -121,4 +121,4 @@ mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < d
 - **本批已完成并实际通过**：T01~T13、T20a、T21、T22（MySQL 8.0.46，测试账号 `b_test`，测试库 `studentms_b_test_20261220`）。实际输出、错误码和日志见 `RUN_RECORD.md` 与 `logs/`。
 - **后续**：T14~T19、T20b、T23、T24a/T24b/T24c、T25 依赖 `sp_ChangeClassID`、外键 `ON UPDATE CASCADE`、事务归属确认，属于下一批数据库开发；当前未实现、未执行。
 - 接口与页面（A01~A16、P01~P14）属于后续阶段，不在本批范围。
-- root 密码设置是用户手动步骤，详见 `RUN_RECORD.md` 第 6 节；不影响测试账号的日常使用。
+- root 密码已由用户自行设置并验证无密码登录被拒绝；详见 `RUN_RECORD.md` 第 6 节。不影响测试账号的日常使用。

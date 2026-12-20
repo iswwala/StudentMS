@@ -22,7 +22,7 @@
 | `log_bin_trust_function_creators` | ON（为使非 SUPER 测试账号可创建触发器） |
 | 测试库 | `studentms_b_test_20261220`（本次新建） |
 | 测试账号 | `b_test`@`localhost`、`b_test`@`127.0.0.1`；caching_sha2_password；仅测试库级权限，无全局业务权限 |
-| root 账号 | 当前仅 `root`@`localhost`，**密码仍为空**（未在聊天/日志/脚本/仓库记录；由用户按本文第 6 节自行设置） |
+| root 账号 | 仅 `root`@`localhost`；**密码已由用户自行设置**（不在聊天/日志/脚本/仓库记录）。验证：无密码连接返回 `ERROR 1045 (28000)`；测试账号仍可连接 |
 
 测试账号实际授权（`SHOW GRANTS`）：
 
@@ -130,23 +130,13 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 2. **第四个班级改系触发器未实现**（需确认是否纳入）。
 3. **T14~T19、T20b、T23、T24a/b/c、T25 未执行**：依赖上述存储过程/外键策略。
 4. **FastAPI 接口、Vue 页面未开始**：依赖 C 的公共框架。
-5. **root 密码尚未设置**：当前 `root@localhost` 为空密码；这是需要用户自行完成的手动步骤（见第 6 节）。测试账号和日常测试不以 root 运行。
+5. ~~root 密码尚未设置~~ **已完成**：root 密码由用户自行设置；无密码连接已被拒绝（1045）。测试账号和日常测试不以 root 运行。
 
-## 6. root 密码设置（用户自行完成）
+## 6. root 密码状态（用户自行完成）
 
-本机已生成一个不含密码的批处理文件：
-
-```text
-D:\MySQL\set_root_password.bat
-```
-
-双击后，在窗口出现 `New password:` 和 `Confirm new password:` 时各输入一次（输入不会显示）。完成后可验证：
-
-```text
-D:\MySQL\Server8.0\bin\mysql.exe --protocol=TCP --host=127.0.0.1 --port=3306 --user=root -p
-```
-
-输入您设置的密码后能进入 `mysql>` 即成功。root 密码未写入仓库、本文或日志。
+- root 密码已由用户自行设置，未写入仓库、本文或日志。
+- 验证：`mysql -u root`（不带密码）返回 `ERROR 1045 (28000) Access denied ... (using password: NO)`；使用 root 交互式登录需输入用户设置的密码。
+- 以后修改 root 密码可运行 `D:\MySQL\set_root_password.bat`（会提示输入当前密码，然后新密码两次；输入不显示）。该文件不含任何密码。
 
 ## 7. 结论：是否具备进入班号修改存储过程开发的条件
 
