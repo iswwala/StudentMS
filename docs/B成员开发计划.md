@@ -146,7 +146,7 @@
 5. 班号修改的事务归属：推荐存储过程负责；后端用 AUTOCOMMIT 调用（详见 5.3.3）。
 6. 过程参数长度与超长输入策略：推荐 IN 参数放宽为 `VARCHAR(64)` 以上 + 过程体内 `CHAR_LENGTH` 拒绝，API 层先校验 ≤20（详见 5.3.4）。
 7. `Class.DeptID` 是否允许修改；允许则是否增补 `trg_Class_UpdateDept`（本批不实现）。
-8. 班号修改过程中 `ROW_COUNT()` 在存在 Class 触发器时的行为，需要在目标 MySQL 8.0 版本实测（详见 5.3.3）。
+8. 班号修改过程中 `ROW_COUNT()` 在 `ON UPDATE CASCADE`/Class 触发器下的口径需要在目标 MySQL 8.0 实测；修订方案不依赖它，改用“锁定旧行 + 当前读复核旧行消失/新行属性一致”（详见 5.3.3）。
 
 **C. 后续接口/页面集成时确认（不阻塞本批）**
 
@@ -593,7 +593,7 @@ DELIMITER ;
 **对上一版草案的修正（重要）**：
 
 1. **普通 `SELECT` 后再 `UPDATE` 不能直接保证并发正确**。在默认 REPEATABLE READ 下，普通 SELECT 是快照读，不持有行锁；两个事务可能都看到“旧班号存在、新班号不存在”，随后都执行 UPDATE。上一版依赖这种先查后改的写法，不能作为并发正确性的依据。
-2. **“新班号存在”不能代替“本次 UPDATE 确实修改成功”**。新班号可能存在是因为另一个事务刚创建了同名班，也可能旧班号根本不存在；后置查询到新班号存在并不能证明本次操作成功了。成功判据必须是本次 `UPDATE Class` 语句执行无错误且**恰好修改 1 行**（并配合对旧行的锁定读），而不是去查新班号是否存在。
+2. **“新班号存在”不能代替“本次 UPDATE 确实修改成功”**。新班号可能存在是因为另一个事务刚创建了同名班，也可能旧班号根本不存在；后置查询到新班号存在并不能证明本次操作成功了。成功判据应是：事务中已锁定旧行；`UPDATE` 无错误；再用当前读复核旧班号已消失、新班号存在且其属性与旧行一致。不能只查新班号是否存在，也不能把 `ROW_COUNT()` 当作唯一判据（`ON UPDATE CASCADE`/Class 触发器会影响受影响行数的口径，需实测）。
 3. **先做一致读会建立快照，影响后续人数读取**。如果先做普通 SELECT 做前置检查，再更新，再普通 SELECT 数人数，在 REPEATABLE READ 下可能读到旧快照。人数核验应放在取得班级行锁之后，并采用一致读/锁定读的明确顺序；测试要记录隔离级别。
 4. **并发测试必须补齐三种场景**：同一旧班号改成不同新班号、同一旧班号改成同一新班号、不同旧班号改成同一新班号；分别验证成功方和失败方的数据状态（见 T24a/T24b/T24c）。
 
@@ -602,12 +602,12 @@ DELIMITER ;
 - **输入校验先于事务**：先 trim、判空、判长度（≤20）、判旧新相同；超长问题的专门分析见 5.3.4。参数类型放宽（草案用 `VARCHAR(64)`），避免 `VARCHAR(20)` 参数在进入过程体前就截断/报错而绕过过程内校验。
 - **先锁旧班行**：`SELECT ClassID FROM Class WHERE ClassID = 旧班号 FOR UPDATE`。这是当前读并取得排他行锁；若没有旧班行则返回“旧班号不存在”。这一步让同一旧班号的并发改号串行化。
 - **不预锁新班号**：不在 UPDATE 之前用普通 SELECT 判定新班号不存在；新班号是否冲突由 `UPDATE Class` 的主键唯一约束（1062）作为权威判据。这样避免“先查后改”的竞态，也避免为新班号做不必要的间隙锁。
-- **UPDATE 及受影响行数**：在事务中执行 `UPDATE Class SET ClassID=新 WHERE ClassID=旧`。
-  - 若旧行已经被本事务锁定并存在，UPDATE 应恰好修改 1 行；用 `ROW_COUNT()`（或等价受影响行数读取）判断 `= 1`。
-  - 若为 0：说明旧行未更新（防御性处理，返回旧班号不存在/失败）。
+- **UPDATE 及成功判据**：在事务中执行 `UPDATE Class SET ClassID=新 WHERE ClassID=旧`。
+  - 旧行已被本事务锁定且存在，UPDATE 无错误 ⇒ 本事务把旧行改成了新行；若新班号冲突，会报 1062 并回滚。
+  - 更新后用当前读复核：旧班号不存在；新班号存在；新行的 `DeptID`、`MajorName`、`EnrollmentYear`、`StudentCount` 与旧行一致。不要只用“新班号存在”判断成功。
+  - `ROW_COUNT()` 在 `ON UPDATE CASCADE` 或 Class 触发器存在时的口径需要在目标 MySQL 8.0 实测；本方案不把它作为唯一判据，只可作为诊断信息。
   - 若报 1062（主键重复）：新班号已存在，回滚并返回 409。
   - 若报 1451/1452：外键未按方案 A 调整为 `ON UPDATE CASCADE` 或存在其他约束问题；回滚，按配置错误处理。
-  - 注意：本批不实现 Class 触发器；后续如增加 `trg_Class_UpdateDept`，需要在目标 MySQL 8.0 实测 `ROW_COUNT()` 是否受 Class 触发器影响。若受影响，改用“锁定旧行存在 + UPDATE 无异常 + 旧行消失、新行属性与旧行一致”的组合判据，并补测试。
 - **人数核验**：
   - 旧班行锁取得后，再读取旧班学生数（一致读；锁定旧班行后，引用该班的 INSERT/转班等外键操作会被串行化）。
   - UPDATE 成功后再读取新班实际 `COUNT(*)`；与旧班人数比较，作为“没有意外丢失/多出学生”的断言。
@@ -637,9 +637,13 @@ CREATE PROCEDURE sp_ChangeClassID(
 BEGIN
     DECLARE v_OldRow VARCHAR(64) DEFAULT NULL;
     DECLARE v_NotFound TINYINT DEFAULT 0;
-    DECLARE v_Affected INT DEFAULT 0;
     DECLARE v_BeforeCount INT DEFAULT 0;
     DECLARE v_AfterCount INT DEFAULT 0;
+    DECLARE v_OldDeptID VARCHAR(20);
+    DECLARE v_OldMajor VARCHAR(100);
+    DECLARE v_OldYear INT;
+    DECLARE v_OldClassCount INT;
+    DECLARE v_NewMatch INT DEFAULT 0;
 
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_NotFound = 1;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -667,9 +671,10 @@ BEGIN
 
     START TRANSACTION;
 
-    -- 1) 锁定旧班行（当前读）；同一旧班号的并发改号在此串行化
+    -- 1) 锁定旧班行（当前读），并保存旧行属性
     SET v_NotFound = 0;
-    SELECT ClassID INTO v_OldRow
+    SELECT ClassID, DeptID, MajorName, EnrollmentYear, StudentCount
+      INTO v_OldRow, v_OldDeptID, v_OldMajor, v_OldYear, v_OldClassCount
     FROM Class
     WHERE ClassID = p_OldClassID
     FOR UPDATE;
@@ -689,13 +694,33 @@ BEGIN
     SET ClassID = p_NewClassID
     WHERE ClassID = p_OldClassID;
 
-    SET v_Affected = ROW_COUNT();
-    IF v_Affected <> 1 THEN
+    -- 4) 用当前读确认旧行已经消失（旧行曾被本事务加锁，不能被其他事务悄悄删除）
+    SET v_NotFound = 0;
+    SELECT ClassID INTO v_OldRow
+    FROM Class
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
+
+    IF v_NotFound = 0 THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'B_OLD_CLASS_NOT_FOUND';
+            SET MESSAGE_TEXT = 'B_UPDATE_NOT_APPLIED';
     END IF;
 
-    -- 4) 人数核验（返回实际人数；不依赖“新班号存在”证明成功）
+    -- 5) 复核新行存在且属性与旧行一致（不只是“新班号存在”）
+    SELECT COUNT(*) INTO v_NewMatch
+    FROM Class
+    WHERE ClassID = p_NewClassID
+      AND DeptID = v_OldDeptID
+      AND MajorName = v_OldMajor
+      AND EnrollmentYear = v_OldYear
+      AND StudentCount = v_OldClassCount;
+
+    IF v_NewMatch <> 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_RENAME_VERIFY_FAILED';
+    END IF;
+
+    -- 6) 人数核验（返回实际人数；不依赖“新班号存在”证明成功）
     SELECT COUNT(*) INTO v_AfterCount
     FROM Student
     WHERE ClassID = p_NewClassID;
@@ -714,7 +739,8 @@ DELIMITER ;
 
 **说明**：
 
-- 成功判据是“锁定旧行成功 + UPDATE 无错误且 `ROW_COUNT()=1`”，不是“新班号存在”。新班号存在只作为冲突错误（1062）的来源。
+- 成功判据是“锁定旧行成功 + UPDATE 无错误 + 当前读复核旧行消失 + 新行属性与旧行一致”，不是“新班号存在”，也不以 `ROW_COUNT()` 为唯一判据。`ROW_COUNT()` 在 `ON UPDATE CASCADE`/Class 触发器下的口径需实测，最多作为诊断信息。
+- 失败时按以下错误处理：`B_UPDATE_NOT_APPLIED`（旧行未被更新，500/回滚）、`B_RENAME_VERIFY_FAILED`（新行属性不一致，500/回滚）、`B_RENAME_COUNT_MISMATCH`（人数不一致，500/回滚）；这些都属于“本过程未按预期完成”，不能当作成功。
 - 新班号冲突时，MySQL 1062 由通用 SQLEXCEPTION handler 回滚后 `RESIGNAL`；API 按其 MySQL 错误码映射 409（如果后续想在过程内改成 `B_NEW_CLASS_EXISTS`，需用专门 handler 并在 MySQL 上验证 handler 优先级）。
 - 空班：`v_BeforeCount=0`、UPDATE 成功、`v_AfterCount=0`，返回 0。
 - 非空班：必须已存在 `Student.ClassID → Class.ClassID` 的 `ON UPDATE CASCADE`；级联不触发学生触发器（需在 MySQL 8.0 实测），人数不变。
@@ -839,6 +865,8 @@ DELIMITER ;
 | 旧班号不存在 | `B_OLD_CLASS_NOT_FOUND` | 404 | 旧班号不存在，请刷新班级列表 |
 | 新班号已存在 | `B_NEW_CLASS_EXISTS` / 1062 | 409 | 新班号已被占用，请换一个 |
 | 改号后人数不一致 | `B_RENAME_COUNT_MISMATCH` | 500 | 班号修改失败，请联系管理员（不应出现） |
+| 旧行未被更新 | `B_UPDATE_NOT_APPLIED` | 500 | 班号修改未完成，请刷新核对（不应出现） |
+| 新行属性复核失败 | `B_RENAME_VERIFY_FAILED` | 500 | 班号修改校验失败，请联系管理员 |
 | 并发死锁/锁等待 | 1213/1205 | 409 | 操作并发冲突，请稍后重试 |
 | 外键/关联冲突 | 1451/1452 | 409（兜底） | 存在关联数据，无法完成（正常应被前置检查覆盖） |
 | 其他数据库错误 | — | 500 | 服务器错误，请稍后重试 |
@@ -1248,7 +1276,7 @@ ORDER BY Kind, ID;
 | 班号修改事务归属 | 推荐存储过程负责；后端 AUTOCOMMIT 调用；不混用两套事务 | C |
 | 过程参数超长策略 | IN 参数放宽（≥`VARCHAR(64)`）+ 过程体内 `CHAR_LENGTH` 拒绝；API 先校验 ≤20；实测直接 CALL/API 错误码 | A/C（确认设计） |
 | `Class.DeptID` 是否可修改 | 可修改则增补 `trg_Class_UpdateDept`；否则 C 接口禁止修改 | A、C |
-| `ROW_COUNT()` 与 Class 触发器 | 目标 MySQL 8.0 实测；若受影响改用锁定旧行+UPDATE 无异常+属性复核 | A/C（环境） |
+| `ROW_COUNT()` 与级联/Class 触发器 | 不依赖 `ROW_COUNT()`；用锁定旧行+当前读复核旧行消失/新行属性一致；`ROW_COUNT` 仅诊断，需实测 | A/C（环境） |
 | 并发三场景 | T24a/T24b/T24c 必须实测；失败方数据状态也要核验 | B/D |
 
 ### 12.3 后续接口/页面集成时确认
