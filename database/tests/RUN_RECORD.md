@@ -48,13 +48,13 @@ ERROR 1419 (HY000) at line 22: You do not have the SUPER privilege and binary lo
 
 - 原因：MySQL 8.0.46 默认开启 binlog；创建触发器需要 SUPER，或开启 `log_bin_trust_function_creators`，或由 root 创建。
 - 处理：**没有给测试账号授予 SUPER**；在 `D:\MySQL\my.ini` 增加 `log_bin_trust_function_creators=1` 并重启 `MySQL80`。复测 `05` 成功。
-- 证据：`logs/00_initial_05_triggers_failure.log`、`logs/01_05_triggers_retry.log`。
+- 证据：`logs/00_initial_05_triggers_failure.txt`、`logs/01_05_triggers_retry.txt`。
 
 ### 2.2 触发器失败后夹具仍插入数据（测试脚本保护缺口）
 
 - 现象：第一次 `05` 失败后，`02_fixture.sql` 仍执行；因为没有触发器，学生插入后 Class/Department 人数仍为 0，V1/V2 显示不一致。
 - 处理：清理测试库数据后，在触发器修复后重新执行夹具；并给 `sp_b_test_reset_fixture` 增加“三个触发器必须全部存在”的护栏，触发器缺失时直接 `B_TRIGGERS_MISSING`，避免出现“夹具插入了、但人数没人维护”的假成功状态。
-- 证据：`logs/00_initial_02_fixture_without_triggers.log`、`logs/02_fixture_final.log`。
+- 证据：`logs/00_initial_02_fixture_without_triggers.txt`、`logs/02_fixture_final.txt`。
 
 ### 2.3 服务重启验证
 
@@ -102,14 +102,14 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 关键日志（已复制到 `database/tests/logs/`）：
 
 - `logs/environment.txt`：版本、引擎、`sql_mode`、隔离级别、字符集、账号、视图/触发器定义
-- `logs/00_initial_05_triggers_failure.log`：首次 1419 错误
-- `logs/00_initial_02_fixture_without_triggers.log`：无触发器时人数为 0 的错误状态
-- `logs/01_05_triggers_retry.log`：修复后触发器创建
-- `logs/02_fixture_final.log`：夹具基准人数
-- `logs/10_positive_final.log`：T01~T09、T20a、T21 的实际输出
-- `logs/20_negative_final.log`：T10~T13 的实际错误码与状态核验
-- `logs/30_consistency_after_positive.log`、`logs/30_consistency_final.log`
-- `logs/final_consistency_counts.log`：最终计数值
+- `logs/00_initial_05_triggers_failure.txt`：首次 1419 错误
+- `logs/00_initial_02_fixture_without_triggers.txt`：无触发器时人数为 0 的错误状态
+- `logs/01_05_triggers_retry.txt`：修复后触发器创建
+- `logs/02_fixture_final.txt`：夹具基准人数
+- `logs/10_positive_final.txt`：T01~T09、T20a、T21 的实际输出
+- `logs/20_negative_final.txt`：T10~T13 的实际错误码与状态核验
+- `logs/30_consistency_after_positive.txt`、`logs/30_consistency_final.txt`
+- `logs/final_consistency_counts.txt`：最终计数值
 - `logs/restart_after_install.txt`：服务重启记录
 
 ## 4. 本轮修复/改动的文件

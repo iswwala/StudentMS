@@ -1,0 +1,14 @@
+Kind	ID	Cnt
+base_class	C01	2
+base_class	C02	1
+base_class	C03	1
+base_class	C04	0
+Kind	ID	Cnt
+base_dept	D01	3
+base_dept	D02	1
+Kind	ID	Cnt
+base_club	K01	2
+base_club	K02	1
+base_club	K03	0
+v1_class_mismatches	v2_dept_mismatches	v3_club_mismatches	v3b_missing_clubs	trigger_count
+0	0	0	0	3
