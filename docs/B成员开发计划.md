@@ -47,7 +47,7 @@
 - 本地路径：`E:\大学文件\StudentMS`（本轮核查时新建）。
 - 当前检出：`main`，HEAD 为 `56eb860`；本地 `develop` 分支指向 `efa4f2e`。
 - 核查时 `dulwich status`：无 staged、无 unstaged、无 untracked（干净）。
-- 本轮只新增 `docs/B成员开发计划.md`（未加入 Git、未提交、未推送）；除此之外没有改动任何仓库文件。
+- 第一版核查时只新增 `docs/B成员开发计划.md`（当时未加入 Git、未提交、未推送）；第二批已在该功能分支上提交数据库文件和测试脚本（见 10.3）。
 - `E:\大学文件\StudentMS` 下的 `.git` 是真实 Git 元数据，可在安装 Git 后直接使用；本机目前没有 `git.exe`，建议后续安装 Git for Windows 以按 README 的 Git 流程操作。
 
 ### 1.3 文件盘点【已核验事实】

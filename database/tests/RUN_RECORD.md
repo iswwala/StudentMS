@@ -51,7 +51,7 @@
 
 > 本表“实际结果”不是通过；只是如实记录无法执行。语法错误、环境错误均未被当作测试通过。T14~T19、T20b、T23、T24a/b/c、T25 属于后续批次，不在本轮。
 
-## 4. 已交付的文件（均未提交/未推送）
+## 4. 已交付的文件（feature/b-db-objects 本地提交，未推送）
 
 - `database/04_create_views.sql`
 - `database/05_create_triggers.sql`
