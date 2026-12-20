@@ -224,6 +224,7 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 - **独立测试库验证通过**：`sp_ChangeClassID`、测试迁移、T14~T19、T20b、T24a/b/c、T25、大小写/空格/空班/超长/OUT 失败状态、改号与学生增删转并发、第一批回归，均在 MySQL 8.0.46 的 `studentms_b_test_20261220` 实际执行通过。
 - **公共表结构尚待小组确认**：`ON UPDATE CASCADE` 只是测试迁移，公共 `database/er/StudentMS.sql`、`02_create_tables.sql`、main/develop、业务库未改。
 - **接口和页面尚未实现**：本轮没有 FastAPI 接口和 Vue 页面；`database/tests/run_concurrency_tests.py` 是测试脚本，不是业务接口。
+- **最终测试库状态**：`fk_student_class_test / CASCADE / RESTRICT`；C01=2、C02=1、C03=1、C04=0；D01=3、D02=1；K01=2、K02=1、K03=0；学生 4、学会关联 3、触发器 3、过程 1；`sp_b_test_check_counts` 无不一致行。证据：`logs/final_second_batch_state.txt`。
 
 未来后端调用边界（供 C 确认）：
 

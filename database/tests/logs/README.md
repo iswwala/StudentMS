@@ -26,5 +26,6 @@
 | `60_first_batch_regression_positive.txt` | 迁移/过程加入后第一批正向回归 |
 | `60_first_batch_regression_negative.txt` | 第一批负向回归（1452/1062/1452/1451） |
 | `60_first_batch_regression_consistency*.txt` | 第一批回归一致性快照 |
+| `final_second_batch_state.txt` | 第二轮结束后的最终测试库状态（FK、人数、触发器数、过程数） |
 
 说明：`20_negative_final.txt` 与 `40_procedure_tests_final.txt` 含预期失败的错误（1452、1062、1451、1644、1406 等），不是未处理的脚本错误；每条错误后都有对应的数据状态输出或一致性检查。`concurrency_results.txt` 中 A/B 均为独立连接，第三连接 H 用 `SELECT ... FOR UPDATE` + `SLEEP` 作为屏障。
