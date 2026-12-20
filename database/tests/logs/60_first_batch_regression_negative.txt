@@ -1,0 +1,34 @@
+T10_S06_MustBe0
+0
+ClassID	T10_ClassCount
+C01	2
+DeptID	T10_D01_Count
+D01	3
+T11_StudentCount_MustBe4
+4
+ClassID	T11_C01_Count
+C01	2
+DeptID	T11_D01_Count
+D01	3
+StudentID	T12_S01_MustStillC01
+S01	C01
+ClassID	T12_C01_Count
+C01	2
+DeptID	T12_D01_Count
+D01	3
+T13_S01_AfterFailedDelete_MustBe1
+1
+ClassID	T13_C01_BeforeCleanup
+C01	2
+DeptID	T13_D01_BeforeCleanup
+D01	3
+ClassID	T13_C01_AfterDelete
+C01	1
+DeptID	T13_D01_AfterDelete
+D01	2
+ClubID	T13_K01_AfterDelete
+K01	1
+ERROR 1452 (23000) at line 18: Cannot add or update a child row: a foreign key constraint fails (`studentms_b_test_20261220`.`student`, CONSTRAINT `fk_student_class_test` FOREIGN KEY (`ClassID`) REFERENCES `class` (`ClassID`) ON DELETE RESTRICT ON UPDATE CASCADE)
+ERROR 1062 (23000) at line 33: Duplicate entry 'S01' for key 'student.PRIMARY'
+ERROR 1452 (23000) at line 48: Cannot add or update a child row: a foreign key constraint fails (`studentms_b_test_20261220`.`student`, CONSTRAINT `fk_student_class_test` FOREIGN KEY (`ClassID`) REFERENCES `class` (`ClassID`) ON DELETE RESTRICT ON UPDATE CASCADE)
+ERROR 1451 (23000) at line 64: Cannot delete or update a parent row: a foreign key constraint fails (`studentms_b_test_20261220`.`student_club`, CONSTRAINT `student_club_ibfk_1` FOREIGN KEY (`StudentID`) REFERENCES `student` (`StudentID`))

@@ -1,0 +1,15 @@
+CONSTRAINT_NAME	TABLE_NAME	REFERENCED_TABLE_NAME	UPDATE_RULE	DELETE_RULE
+fk_student_class_test	student	class	CASCADE	RESTRICT
+*************************** 1. row ***************************
+       Table: Student
+Create Table: CREATE TABLE `student` (
+  `StudentID` varchar(20) NOT NULL COMMENT '学生学号',
+  `StudentName` varchar(50) NOT NULL COMMENT '学生姓名',
+  `Age` int DEFAULT NULL COMMENT '学生年龄',
+  `ClassID` varchar(20) NOT NULL COMMENT '所属班级编号',
+  `DormAreaOverride` varchar(100) DEFAULT NULL COMMENT '特殊学生宿舍区；为空时继承所属系的默认宿舍区',
+  PRIMARY KEY (`StudentID`),
+  KEY `idx_student_class` (`ClassID`),
+  CONSTRAINT `fk_student_class_test` FOREIGN KEY (`ClassID`) REFERENCES `class` (`ClassID`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `chk_student_age` CHECK (((`Age` is null) or (`Age` between 0 and 150)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci

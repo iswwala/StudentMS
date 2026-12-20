@@ -1,0 +1,80 @@
+T14_out_count
+2
+ClassID	DeptID	MajorName	EnrollmentYear	T14_class_row
+C01R	D01	计算机	2024	2
+StudentID	T14_student_class
+S01	C01R
+S02	C01R
+DeptID	T14_dept_count
+D01	3
+ClubID	T14_k01_view
+K01	2
+T15_out_count
+0
+ClassID	T15_empty_class
+C04R	0
+DeptID	T15_d02
+D02	1
+T16_out_after_failure
+999
+ClassID	T16_class_count
+C01	2
+C02	1
+T16_s01_membership
+1
+T17_out_after_failure
+999
+T17_c99_exists
+0
+T18_out_after_failure
+999
+T18_case_equivalent_out_after_failure
+999
+T19_null_out_after_failure
+999
+T19_empty_out_after_failure
+999
+T19_blank_out_after_failure
+999
+T19_21_out_after_failure
+999
+T19_64_out_after_failure
+999
+T19_65_out_after_1406
+999
+T19_case_space_out
+2
+ClassID	T19_case_space_class
+C01R	2
+T20b_out_after_failure
+999
+T20b_c01_exists
+1
+T20b_c01x_exists
+0
+StudentID	T20b_student_class
+S01	C01
+S02	C01
+StudentID	ClubID	T25_membership
+S01	K01	2024
+ClassID	T25_class_count
+C01R	2
+DeptID	T25_dept_count
+D01	3
+out_null_stays_null_after_failure
+NULL
+out_old_value_stays_after_failure
+999
+ERROR 1644 (45000) at line 51: B_NEW_CLASS_EXISTS
+ERROR 1644 (45000) at line 63: B_OLD_CLASS_NOT_FOUND
+ERROR 1644 (45000) at line 74: B_SAME_CLASS_ID
+ERROR 1644 (45000) at line 77: B_SAME_CLASS_ID
+ERROR 1644 (45000) at line 88: B_INVALID_CLASS_ID
+ERROR 1644 (45000) at line 91: B_INVALID_CLASS_ID
+ERROR 1644 (45000) at line 94: B_INVALID_CLASS_ID
+ERROR 1644 (45000) at line 97: B_INVALID_CLASS_ID
+ERROR 1644 (45000) at line 100: B_INVALID_CLASS_ID
+ERROR 1406 (22001) at line 103: Data too long for column 'p_NewClassID' at row 1
+ERROR 1644 (45000) at line 131: B_TEST_RENAME_FAIL
+ERROR 1644 (45000) at line 160: B_OLD_CLASS_NOT_FOUND
+ERROR 1644 (45000) at line 163: B_OLD_CLASS_NOT_FOUND

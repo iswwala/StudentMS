@@ -3,7 +3,7 @@
 - 日期：2026-12-20（UTC+8）
 - 分支：`feature/b-db-objects`（基于 develop `efa4f2e`；未修改 main/develop，未推送/合并）
 - 目标：验证 main 56eb860 基线下的视图 `v_ClubStudentCount` 与三个学生触发器
-- **结论：T01~T13、T20a、T21、T22 已在真实 MySQL 8.0.46 上实际执行并通过；T14 及之后不在本批实现范围**
+- **结论：第一批 T01~T13、T20a、T21、T22 已通过；第二批 T14~T19、T20b、T24a/b/c、T25 及补充场景也已在独立测试库实际通过（MySQL 8.0.46）。公共表结构仍未修改，接口/页面未实现。**
 
 ## 1. MySQL 实际环境
 
@@ -63,7 +63,7 @@ ERROR 1419 (HY000) at line 22: You do not have the SUPER privilege and binary lo
 
 ## 3. 实际测试结果
 
-> 以下“实际结果”均来自实际执行日志；`mysql` 客户端以 `--default-character-set=utf8mb4` 运行，测试账号为 `b_test`。预期值来自测试脚本注释。T14~T19、T20b、T23、T24a/b/c、T25 属于后续批次，本批未实现、未执行。
+> 以下“实际结果”均来自实际执行日志；`mysql` 客户端以 `--default-character-set=utf8mb4` 运行，测试账号为 `b_test`。预期值来自测试脚本注释。T23 班级改系不在本批范围；第二批（T14~T19、T20b、T24a/b/c、T25）见第 8 节。
 
 | 用例 | 预期 | 实际结果 | 判定 |
 |---|---|---|---|
@@ -121,15 +121,19 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 - `database/tests/RUN_RECORD.md`：本文件
 - `database/tests/logs/**`：实际执行日志
 - `database/tests/baseline/StudentMS.main-56eb860.sql` + `PROVENANCE.md`：只读测试基线
+- `database/06_create_procedures.sql`：B 的 `sp_ChangeClassID`（第二轮）
+- `database/tests/migrations/**`：仅测试库的外键迁移/回滚（第二轮）
+- `database/tests/40_procedure_tests.sql`：过程顺序测试（第二轮）
+- `database/tests/run_concurrency_tests.py`：双连接并发测试脚本（第二轮）
 
-未修改：A 的建表脚本、公共表结构、C 的公共后端/前端、`database/06_create_procedures.sql`（仍为空）。
+未修改：A 的建表脚本、公共表结构、C 的公共后端/前端。`database/06_create_procedures.sql` 已加入 B 的 `sp_ChangeClassID`（C 的游标过程尚未加入）；测试库的 `ON UPDATE CASCADE` 只通过 `database/tests/migrations/` 迁移，公共建表脚本未改。
 
 ## 5. 尚未完成 / 剩余问题
 
-1. **`sp_ChangeClassID` 未实现**：需 A/C 确认 `Student.ClassID` 外键的 `ON UPDATE CASCADE` 更新策略、事务归属和参数长度策略后，再在真实 MySQL 验证。
-2. **第四个班级改系触发器未实现**（需确认是否纳入）。
-3. **T14~T19、T20b、T23、T24a/b/c、T25 未执行**：依赖上述存储过程/外键策略。
-4. **FastAPI 接口、Vue 页面未开始**：依赖 C 的公共框架。
+1. **公共表结构尚未批准**：`Student.ClassID` 的 `ON UPDATE CASCADE` 只在测试库通过测试迁移验证，公共建表脚本、main/develop 和业务库未改。
+2. **T23 班级改系不在本批范围**；第四个班级改系触发器未实现。
+3. **FastAPI 接口、Vue 页面未开始**：依赖 C 的公共框架。
+4. ~~`sp_ChangeClassID` 未实现~~ **已完成**：已在测试库实际执行并通过 T14~T19、T20b、T25；公共表结构和接口仍未完成。
 5. ~~root 密码尚未设置~~ **已完成**：root 密码由用户自行设置；无密码连接已被拒绝（1045）。测试账号和日常测试不以 root 运行。
 
 ## 6. root 密码状态（用户自行完成）
@@ -138,7 +142,94 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 - 验证：`mysql -u root`（不带密码）返回 `ERROR 1045 (28000) Access denied ... (using password: NO)`；使用 root 交互式登录需输入用户设置的密码。
 - 以后修改 root 密码可运行 `D:\MySQL\set_root_password.bat`（会提示输入当前密码，然后新密码两次；输入不显示）。该文件不含任何密码。
 
-## 7. 结论：是否具备进入班号修改存储过程开发的条件
+## 7. 第一轮结论（归档）
 
-- **数据库运行环境已经具备**：MySQL 8.0.46 可用，测试库/测试账号/权限已就绪，视图和三个触发器已实际通过测试。
-- **进入 `sp_ChangeClassID` 正式开发前仍需确认**：`Student.ClassID` 外键是否改为 `ON UPDATE CASCADE ON DELETE RESTRICT`、事务归属、`Class.DeptID` 处理；这些属于 A/C 的分工决策，未确认前不把过程草案当正式实现。当前**尚不具备**在公共表结构不变的前提下完成非空班改号的条件。
+- 第一轮结束时，仅视图和三个触发器完成验证；`sp_ChangeClassID` 尚未实现。
+- 第二轮已在独立测试库验证外键更新策略与班号修改过程，见第 8、9 节；公共表结构仍未修改。
+
+
+## 8. 第二批：班号修改存储过程（独立测试库验证）
+
+### 8.1 外键测试迁移（仅 `studentms_b_test_20261220`）
+
+- 迁移前：`Student.ClassID` 外键 `student_ibfk_1`，`UPDATE_RULE=NO ACTION`、`DELETE_RULE=NO ACTION`（InnoDB 默认，等价于 RESTRICT）。
+- 迁移后：`fk_student_class_test`，`UPDATE_RULE=CASCADE`、`DELETE_RULE=RESTRICT`。
+- 迁移脚本：`database/tests/migrations/01_test_only_enable_student_class_cascade.sql`（数据库护栏 + 迁移前状态护栏）。
+- 回滚脚本：`01_test_only_enable_student_class_cascade_rollback.sql`；已验证可恢复为 `student_ibfk_1 / NO ACTION / NO ACTION`，随后再次迁移回 `fk_student_class_test / CASCADE / RESTRICT`。
+- 未关闭 `FOREIGN_KEY_CHECKS`；未删除唯一约束；未修改 MajorName/EnrollmentYear 等属性；未改公共建表脚本、main/develop 或业务库。
+- 证据：`logs/before_migration.txt`、`logs/after_migration.txt`、`logs/after_rollback.txt`、`logs/after_migration_reapply.txt`。
+
+### 8.2 过程实现与锁顺序
+
+- 正式过程：`database/06_create_procedures.sql` 中的 `sp_ChangeClassID`（B 段；当前 06 中未发现 C 的游标过程）。
+- 参数：`IN OldClassID VARCHAR(64)`、`IN NewClassID VARCHAR(64)`、`OUT StudentCount INT`。
+- 事务：过程内 `START TRANSACTION / COMMIT / ROLLBACK`。
+- 锁顺序：先 `SELECT COUNT(*) ... FROM Student WHERE ClassID=旧 FOR UPDATE` 锁旧班学生行，再锁旧班 Class 行。原因：学生触发器的更新顺序是 `Student -> Class`；若过程先锁 Class 再级联 Student，会与并发的学生删除/转班形成死锁。第一次并发测试曾出现 1213，改为该顺序后复测通过。
+- 失败回滚：`SQLEXCEPTION` handler 执行 `ROLLBACK` 后 `RESIGNAL`；1062 handler 映射为 `B_NEW_CLASS_EXISTS`；成功后校验旧行消失、新行属性一致、人数一致。
+
+### 8.3 顺序测试实际结果（`40_procedure_tests_final.txt`）
+
+| 用例 | 实际结果 | 判定 |
+|---|---|---|
+| T14 非空班改号 | OUT=2；C01 消失、C01R 出现；S01/S02 变为 C01R；D01=3；K01=2；Class.StudentCount=2；V1/V2/V3 无不一致 | 通过 |
+| T15 空班改号 | OUT=0；C04→C04R；D02=1；无不一致 | 通过 |
+| T16 新班号冲突 | `B_NEW_CLASS_EXISTS`；C01/C02 均存在，人数不变；会员关联不变 | 通过 |
+| T17 旧班号不存在 | `B_OLD_CLASS_NOT_FOUND`；无变化 | 通过 |
+| T18 旧新相同/大小写等价 | `B_SAME_CLASS_ID`（C01→C01 与 C01→c01 均如此） | 通过 |
+| T19 参数非法/超长 | NULL/空串/纯空白/21 字符/64 字符 → `B_INVALID_CLASS_ID`；65 字符 → MySQL `1406 Data too long for column 'p_NewClassID'`（参数绑定阶段，过程体未执行） | 通过 |
+| 大小写/首尾空格 | `' c01 '` → `' C01R '`：TRIM 后成功，OUT=2，新类 C01R | 通过 |
+| T20b 过程失败回滚 | 测试触发器 SIGNAL `B_TEST_RENAME_FAIL`；C01 仍在、C01X 不存在、S01/S02 仍属 C01；人数/关联不变 | 通过 |
+| T25 改号后属性/关联 | S01 仍属 K01（2024）；改姓名后人数不变（C01R=2、D01=3） | 通过 |
+
+上述 `B_*` 错误均为 MySQL `ERROR 1644 (45000)`；65 字符参数为 `ERROR 1406 (22001)`；T24c 中 1062 冲突由过程映射为 `B_NEW_CLASS_EXISTS`。
+
+失败后的 OUT 参数实际状态：
+
+- 调用前 `@b_cnt = NULL`：失败后仍为 `NULL`（不会变成结果）。
+- 调用前 `@b_cnt = 999`：失败后仍为 `999`（不会自动清空）。
+- 结论：过程内的 `SET p_StudentCount = NULL` 不会在 SIGNAL 后写回调用方；调用方必须在 CALL 前初始化 `@b_cnt = NULL`，且只在 CALL 成功时读取。接口层不得在异常分支使用 OUT 参数。
+
+### 8.4 并发测试实际结果（`logs/concurrency_results.txt`）
+
+协调方式：第三连接 H 开启事务，对旧班行 `SELECT ... FOR UPDATE`；H 在 SLEEP 5 秒期间持有行锁；A、B 为独立连接；记录启动/阻塞/结束顺序。A/B 在 H 提交前均被记录为 `blocked_at_barrier=True`。
+
+| 场景 | 实际结果 | 一致性 |
+|---|---|---|
+| T24a 同一旧班号→不同新班号 | A 成功（OUT=2），B 返回 `B_OLD_CLASS_NOT_FOUND`；C01A/C01B 仅一个存在 | V1/V2/V3/V3b=0 |
+| T24b 同一旧班号→同一新班号 | A 成功（OUT=2），B 返回 `B_OLD_CLASS_NOT_FOUND`；C01R 仅一个 | 0 |
+| T24c 不同旧班号→同一新班号 | A 返回 `B_NEW_CLASS_EXISTS`，B 成功（OUT=1）；C01/C02 仅剩一个，C09 一个 | 0 |
+| 改号与新增学生并发 | 改号成功（OUT=2）；INSERT S05→C01 失败 1452；C01R=2、D01=3 | 0 |
+| 改号与学生转班并发 | 改号成功（OUT=2）；UPDATE S03→C01 失败 1452；C01R=2、C02=1、D01=3 | 0 |
+| 改号与删除学生并发 | 改号成功（OUT=2）；B 删除 S02 成功；C01R=1、D01=2、K01=1 | 0 |
+
+说明：上述“新增/转班失败 1452”是改号先提交后的预期外键拒绝，失败方没有留下半成品；不是测试脚本错误。第一次使用“先锁 Class 再锁 Student”的实现时，改号与删除学生并发出现 `ERROR 1213 Deadlock`；改为“先锁 Student 再锁 Class”后复测通过，并已更新 `database/06_create_procedures.sql`。
+
+### 8.5 第一批回归（迁移与过程加入后）
+
+- `10_positive_tests.sql`：T01~T09、T20a、T21、T22 仍通过。
+- `20_negative_tests.sql`：1452/1062/1452/1451 仍符合预期。
+- `30_consistency_checks.sql`：V1/V2/V3/V3b 无不一致行。
+- 证据：`logs/60_first_batch_regression_positive.txt`、`..._negative.txt`、`..._consistency*.txt`。
+
+### 8.6 第二轮日志清单
+
+- `logs/before_migration.txt`、`logs/after_migration.txt`、`logs/after_rollback.txt`、`logs/after_migration_reapply.txt`
+- `logs/procedure_definition.txt`
+- `logs/40_procedure_tests_final.txt`
+- `logs/concurrency_results.txt`
+- `logs/60_first_batch_regression_positive.txt`、`logs/60_first_batch_regression_negative.txt`、`logs/60_first_batch_regression_consistency.txt`、`logs/60_first_batch_regression_consistency_after_negative.txt`
+
+## 9. 第二轮结论（明确区分）
+
+- **独立测试库验证通过**：`sp_ChangeClassID`、测试迁移、T14~T19、T20b、T24a/b/c、T25、大小写/空格/空班/超长/OUT 失败状态、改号与学生增删转并发、第一批回归，均在 MySQL 8.0.46 的 `studentms_b_test_20261220` 实际执行通过。
+- **公共表结构尚待小组确认**：`ON UPDATE CASCADE` 只是测试迁移，公共 `database/er/StudentMS.sql`、`02_create_tables.sql`、main/develop、业务库未改。
+- **接口和页面尚未实现**：本轮没有 FastAPI 接口和 Vue 页面；`database/tests/run_concurrency_tests.py` 是测试脚本，不是业务接口。
+
+未来后端调用边界（供 C 确认）：
+
+- 过程负责事务；后端必须用 AUTOCOMMIT 连接调用，不能再包 SQLAlchemy 显式事务，不能与过程内 START TRANSACTION 嵌套/混用；调用后不要手动 COMMIT。
+- CALL、`SELECT @b_student_count`、以及必要的错误判断必须在**同一连接**上完成；不能 CALL 用一个连接、读 OUT 用连接池中的另一个连接。
+- 调用前 `SET @b_student_count = NULL`；只有 CALL 成功才读取 `SELECT @b_student_count`；失败分支不得使用 OUT 值。
+- 1062/`B_NEW_CLASS_EXISTS` → 409；`B_OLD_CLASS_NOT_FOUND` → 404；`B_INVALID_CLASS_ID`/`B_SAME_CLASS_ID` → 400；1213/1205 死锁/锁等待 → 409 提示重试；其他 500。
+- 参数超过 20 字符（21~64）会得到 1644 `B_INVALID_CLASS_ID`；直接 CALL 超过 64 字符会得到 1406（参数绑定阶段）。API 必须在调用前校验 ≤20，不能依赖过程体处理超长。
+- 当前过程不做缓存/连接状态清理之外的额外调度；后端不得并发复用同一连接执行嵌套事务。

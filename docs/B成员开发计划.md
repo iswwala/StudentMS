@@ -11,7 +11,7 @@
 > 本机可用仓库：`E:\大学文件\StudentMS`。第一版核查时工作树为 main 56eb860；本批已在本地创建并切换到 `feature/b-db-objects`（基于 develop efa4f2e）；main/develop 未改动，未推送、未合并。
 > 本机没有可用的 `git` 命令行，因此通过 Python 读取/克隆/操作仓库；**没有执行** `reset --hard`、`git clean` 或任何会删除用户文件的命令。
 >
-> **本批实际执行状态（2026-12-20 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。视图与三个学生触发器已在隔离测试库 `studentms_b_test_20261220` 中以专用账号 `b_test` 实际执行，**T01~T13、T20a、T21、T22 已实际通过**；详情见 `database/tests/RUN_RECORD.md`。`sp_ChangeClassID`、接口、页面仍未实现；root 密码已由用户自行设置并验证无密码登录失败。
+> **执行状态（2026-12-20 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。第一批 T01~T13、T20a、T21、T22 已通过；第二批 `sp_ChangeClassID` 与仅测试库的外键迁移已在 `studentms_b_test_20261220` 实际通过 T14~T19、T20b、T24a/b/c、T25 及并发/超长/OUT 场景；公共表结构未改，接口和页面未实现。详情见 `database/tests/RUN_RECORD.md`；root 密码已由用户自行设置并验证无密码登录失败。
 
 标记约定：
 - **【已核验事实】**：直接来自仓库文件、Git 历史或 GitHub 元数据。
@@ -85,7 +85,7 @@
   - `docs/ER_Analysis.md` 全文（590 行）
   - `docs/databese-design/StudentMS.png`（已查看图像；1298×516）
   - `docs/学生管理系统_项目实施方案与协作规范.docx`（已用 python-docx 提取正文与表格，共 433 行文本/表格行）
-- 第一版核查时**没有执行**：安装项目依赖、连接或修改任何 MySQL 业务库、启动 FastAPI 或 Vue、执行任何 SQL、运行任何测试程序。第二批已安装 MySQL 8.0.46、创建独立测试库并实际执行 T01~T13、T20a、T21、T22，结果见 `database/tests/RUN_RECORD.md`；存储过程仍未实现。
+- 第一版核查时**没有执行**：安装项目依赖、连接或修改任何 MySQL 业务库、启动 FastAPI 或 Vue、执行任何 SQL、运行任何测试程序。后续已安装 MySQL 8.0.46、创建独立测试库，实际执行第一批 T01~T13、T20a、T21、T22 以及第二批班号修改过程测试；结果见 `database/tests/RUN_RECORD.md`。
 
 ### 1.5 文件分类汇总【已核验事实 + 少量判断】
 
@@ -586,7 +586,9 @@ DELIMITER ;
   5. 该变更只调整外键更新策略，不改表名、字段名、数据类型、唯一约束或人数维护规则；但仍属于公共表结构变更，必须 A/C 确认并同步文档。
   6. 如果 A 不同意改外键：B 的 `sp_ChangeClassID` 只能对空班成功；非空班改号功能无法交付，需要小组重新决策。不能绕过。
 
-#### 5.3.3 存储过程方案（修订版；待 MySQL 8.0 实测，不把草案当正式实现）
+#### 5.3.3 存储过程方案（第二轮已实测；以 `06_create_procedures.sql` 为准）
+
+> **第二轮实测更新**：为与学生触发器 `Student -> Class` 的加锁顺序一致，最终实现采用**先锁旧班学生行、再锁 Class 行**；否则与并发删除/转班会产生死锁。实际实现以 `database/06_create_procedures.sql` 为准，并已在独立测试库通过 T14~T19、T20b、T24a/b/c、T25 及并发测试。
 
 **语义**：输入旧班号、新班号；把**同一个班**的 ClassID 改为新班号；学生随外键级联保持归属；不改变班级其他属性，不改变学生总数，不改变学会关联；返回改号后该班实际学生人数。空班返回 0。
 
@@ -756,15 +758,15 @@ DELIMITER ;
 1. **API 层先校验**：请求模型/服务层对 `OldClassID`、`NewClassID` 做 trim、判空、`max_length=20` 校验；超长直接返回 400（或 C 统一的 422），**不调用存储过程**。前端 `maxlength=20` 只是体验优化，不能替代后端校验。
 2. **过程 IN 参数放宽**：把 `p_OldClassID`、`p_NewClassID` 声明为 `VARCHAR(64)` 或更宽（例如 255），使 21~64 字符这类超长值能进入过程体，再由过程体内的 `CHAR_LENGTH(TRIM(...)) > 20` 拒绝并 `SIGNAL B_INVALID_CLASS_ID`。
 3. **超过参数宽度的输入**：在严格模式下 MySQL 可能在进入过程体前就报 1406；在非严格模式下可能截断到参数宽度（仍大于 20），随后过程体检查仍会拒绝。两种情况都不会被当成合法班号接受；区别只是错误来源/错误码不同。
-4. **直接 CALL 与 API 调用的错误表现要分别记录**（需在目标 MySQL 8.0 实测；本机当前没有 MySQL，尚未取得真实结果）：
+4. **直接 CALL 与 API 调用的错误表现要分别记录**（MySQL 8.0.46 已实测直接 CALL；接口尚未实现）：
 
-| 输入方式 | 当前环境 | 预期：严格 sql_mode（含 STRICT_TRANS_TABLES，MySQL 8 默认） | 预期：非严格 sql_mode |
+| 输入方式 | 当前环境 | 严格 sql_mode（实际） | 非严格 sql_mode |
 |---|---|---|---|
-| API 提交 21 字符 | 未实测 | HTTP 400/422；不调用过程；数据库不变 | 同严格模式（API 层先拒绝） |
-| 直接 CALL，过程参数原为 VARCHAR(20) | 未实测 | 可能在进入过程体前报 1406；过程内检查不执行 | 可能截断为 20 字符后继续；有把截断值当合法班号的风险 |
-| 直接 CALL，过程参数放宽为 VARCHAR(64) | 未实测 | 21~64 字符进入过程体 → 1644/B_INVALID_CLASS_ID；>64 可能 1406 | 21~64 进入过程体 → B_INVALID_CLASS_ID；>64 截断到 64 后仍 >20 → B_INVALID_CLASS_ID |
+| API 提交 21 字符 | 未实测（接口未实现） | 预期 HTTP 400/422；不调用过程；数据库不变 | 同严格模式（API 层先拒绝） |
+| 直接 CALL，过程参数原为 VARCHAR(20) | 未直接测试（最终参数形态未采用） | 可能在进入过程体前报 1406；过程内检查不执行 | 可能截断为 20 字符后继续；有把截断值当合法班号的风险 |
+| 直接 CALL，过程参数放宽为 VARCHAR(64) | **已实测** | 21/64 字符 → 1644 `B_INVALID_CLASS_ID`；65 字符 → 1406 `Data too long for column 'p_NewClassID'` | 未实测 |
 
-> 上述“预期”不是实测结论。本机检查结果：没有 MySQL 客户端/服务、没有 3306 监听、没有可用的 MySQL/MariaDB 安装；因此本轮无法记录真实版本、sql_mode、隔离级别和错误码。拿到 MySQL 后，先用 `SELECT VERSION(), @@sql_mode, @@transaction_isolation, @@default_storage_engine;` 记录，再用同一段 21 字符输入分别测试直接 CALL 和 API，确认错误码/错误信息/数据状态，并把结果写入 `database/tests/RUN_RECORD.md`。在实测前不把任何方案称为“已验证”。
+> 实测环境：MySQL 8.0.46，`sql_mode` 含 `STRICT_TRANS_TABLES`；结果见 `database/tests/RUN_RECORD.md` 第 8 节和 `logs/40_procedure_tests_final.txt`。API 尚未实现，所以 API 侧仍为预期值；在接口实现前不声称 API 已验证。
 
 **与错误映射的关系**：无论 MySQL 在参数绑定阶段报 1406，还是过程体报 `B_INVALID_CLASS_ID`（1644），API 最终都应映射为 400；但测试必须区分“预期业务错误”和“参数绑定/语法/环境错误”，不能把 1406 当成通过业务校验。
 
@@ -996,7 +998,7 @@ DELIMITER ;
 |---|---|---|---|---|
 | P0 协调与基线 | 0.5 人日（可并行等待） | 本文件修订；确认第 2.3 节 A 类事项；准备测试基线副本；确认 MySQL 8.0（≥8.0.16）与测试库 | 环境/测试库权限；A 确认测试基线方式 | 测试基线来源记录清楚；MySQL 可用、版本/sql_mode/隔离级别已记录（当前本机未满足） |
 | **P1a 本轮：视图+三个触发器** | 0.5~1 人日 | `database/04_create_views.sql`、`05_create_triggers.sql`、`database/tests/**`；本批测试记录 | MySQL 8.0.46 测试库（已就绪）；不依赖 C 的框架；不依赖外键策略确认 | 视图/触发器在真实 MySQL 中创建成功；**T01~T13、T20a、T21、T22 已实际执行通过并记录**；无关闭外键/删外键/禁用触发器；初始化先触发器后数据，人数列不重复写 |
-| **P1b 后续：班号修改存储过程** | 0.5~1 人日 | `06_create_procedures.sql`（B 段）；外键迁移确认后；修订版过程 | A/C 确认外键 ON UPDATE CASCADE；事务归属；MySQL 测试库 | **T14~T19、T20b、T23、T24a/T24b/T24c、T25 实际执行通过并记录**；参数超长直接 CALL/API 的错误表现记录；并发三场景通过 |
+| **P1b 第二轮：班号修改存储过程** | 0.5~1 人日 | `06_create_procedures.sql`（B 段）；测试库外键测试迁移；`40_procedure_tests.sql`、`run_concurrency_tests.py` | 测试库已就绪；公共表结构变更仍待 A/C 确认（测试迁移已授权） | **T14~T19、T20b、T24a/T24b/T24c、T25 已在独立测试库实际通过**；超长/大小写/空格/空班/OUT 失败/并发增删转通过；T23 不在本批范围；公共表结构未改 |
 | P2 后端接口 | 1 人日 | `backend/app/api/clubs_advanced.py`、`classes_advanced.py`、`services/advanced_service.py`、`schemas/advanced.py`、`backend/tests/test_advanced_api.py`；由 C 接入 `main.py` | C 的 `database.py`/`engine`、C 的路由集成与异常包装；P1a/P1b 合入 | **A01~A16 通过**（含 A15 的 CALL 结果集清理/OUT 读取/连接复用）；静态路由顺序、错误码/包装；无触发器手动接口 |
 | P3 前端页面 | 1 人日 | `frontend/src/views/ClubStatistics.vue`、`ChangeClass.vue`、`frontend/src/api/advanced.js`；由 C 接入路由/菜单 | C 的前端脚手架、`GET /api/classes` 返回 `StudentCount`；P2 接口可用 | **P01~P14 通过**（P11a/P11b 覆盖业务失败与网络/服务端不确定；P14 覆盖清理入会关联后学会人数减少）；空学会 0；成功结果面板显示实际人数并刷新 |
 | P4 联调与验收 | 0.5~1 人日 | 修复联调问题；补充 `docs/API_Documentation.md` 的 B 段落、`database/README.md` 执行顺序/测试说明；向 D 提交测试材料和记录 | C、D、A 配合；完整系统可运行 | 端到端：C 的学生 CRUD 触发 B 的触发器；班号修改通过页面完成；D 的测试记录完整；答辩能解释对象/接口/页面/测试；PR 评审通过 |
@@ -1010,7 +1012,8 @@ DELIMITER ;
 - P4：D 的测试记录与端到端联调；编号不新增重复项，只引用上述结果。
 
 **阶段注意事项**：
-- P1a 已实际执行：MySQL 8.0.46 已安装，测试库 `studentms_b_test_20261220` 与专用账号 `b_test` 已创建；首次 `05_create_triggers.sql` 因 binlog 且账号无 SUPER 返回 1419，已通过 `log_bin_trust_function_creators=1` 解决（未授予 SUPER），随后完成全部测试。首轮无触发器夹具暴露出测试保护缺口，已给 `sp_b_test_reset_fixture` 增加触发器存在性护栏。详见 `database/tests/RUN_RECORD.md`。P1b 仍等待外键/事务决策。
+- P1a 已实际执行：MySQL 8.0.46 已安装，测试库 `studentms_b_test_20261220` 与专用账号 `b_test` 已创建；首次 `05_create_triggers.sql` 因 binlog 且账号无 SUPER 返回 1419，已通过 `log_bin_trust_function_creators=1` 解决（未授予 SUPER），随后完成全部测试。首轮无触发器夹具暴露出测试保护缺口，已给 `sp_b_test_reset_fixture` 增加触发器存在性护栏。详见 `database/tests/RUN_RECORD.md`。
+- P1b 已实际执行（独立测试库）：测试迁移、`sp_ChangeClassID`、T14~T19/T20b/T24a/b/c/T25 与并发测试通过；首版“先锁 Class 再锁 Student”在删除并发中出现 1213 死锁，已改为先锁 Student 再锁 Class 并复测通过。公共表结构仍未批准。
 - P1b 不能把“空班通过”当成完成；非空班成功路径依赖外键变更。过程事务归属、锁/隔离、参数超长策略按 5.3.3/5.3.4 修订后实施。
 - P2 在 C 的 `database.py` 未交付前，可先写可注入 `engine` 的服务和测试用临时 app；不要在 B 的路由里硬编码数据库连接。
 - P3 在 C 的页面框架未交付前，可按 6.4 的临时 Vite 工程验证 SFC；不得把临时工程、mock 或公共布局提交进仓库。
@@ -1128,7 +1131,7 @@ ORDER BY Kind, ID;
 
 **预期失败用例执行说明**：T10~T13（第一次）、T16~T19、T20b、T24a/T24b 的失败方、T24c 的失败方预期报错。必须同时记录：①实际错误码/消息，且与预期一致；②失败后的 V1/V2/V3/V4/V5 状态。语法错误、对象不存在、权限/连接问题等环境错误不算通过。使用 DBeaver 时建议逐条执行并记录错误信息；或使用 `mysql --force`；测试脚本中应保留失败后的状态核验。
 
-**本轮（视图+三个触发器）实际覆盖的 ID 为 T01~T13、T20a、T21、T22**；T14~T19、T20b、T23、T24a/b/c、T25 依赖存储过程/外键策略/可选班级触发器，属于后续批次，不在本轮声称通过。（阶段验收范围见 8.1。）
+**第一批覆盖 T01~T13、T20a、T21、T22；第二批覆盖 T14~T19、T20b、T24a/b/c、T25，并补充大小写/空格/空班/超长/OUT 失败/并发增删转。** T23 班级改系不在本批范围，未执行；接口/页面（A01~A16、P01~P14）尚未实现。
 
 ### 9.4 接口测试矩阵（FastAPI）
 
@@ -1203,7 +1206,7 @@ ORDER BY Kind, ID;
 | `database/tests/baseline/PROVENANCE.md` | 基线来源/哈希/迁移说明 | **本批已写** |
 | `database/tests/README.md`、`RUN_RECORD.md` | 运行说明与实际执行记录 | **已更新为实际 MySQL 8.0.46 结果** |
 | `database/tests/logs/**` | 实际执行日志 | **已记录**（无密码） |
-| `database/06_create_procedures.sql`（B 段） | `sp_ChangeClassID`；不覆盖 C 的 `sp_CheckDepartmentCount` | P1b，后续 |
+| `database/06_create_procedures.sql`（B 段） | `sp_ChangeClassID`；不覆盖 C 的 `sp_CheckDepartmentCount` | **已实现；独立测试库验证通过**；公共表结构待确认 |
 | `backend/app/api/clubs_advanced.py` | 学会统计接口（建议文件名） | P2 |
 | `backend/app/api/classes_advanced.py` | 班号修改接口（建议文件名） | P2 |
 | `backend/app/services/advanced_service.py` | 查询视图、调用过程、错误映射、连接清理 | P2 |
@@ -1233,10 +1236,10 @@ ORDER BY Kind, ID;
 ### 10.3 本轮（第二批）仓库状态说明
 
 - 已在本地从 develop（efa4f2e）创建并切换到 `feature/b-db-objects`；`main`、`develop` 未修改；未推送、未合并。
-- 本批新增/修改：`docs/B成员开发计划.md`、`database/04_create_views.sql`、`database/05_create_triggers.sql`、`database/tests/**`（含 baseline 只读副本、测试脚本、README、RUN_RECORD）。公共表结构、A 的建表脚本、C 的公共框架均未修改。
-- 已安装 MySQL 8.0.46（服务器+命令行客户端），未改动 SQL Server；未安装项目依赖（Python/npm）。已连接的是本次新建的 MySQL 测试库 `studentms_b_test_20261220`，未连接现有业务库；已实际执行 T01~T13、T20a、T21、T22 并记录。root 密码已由用户自行设置并验证无密码登录失败。
-- `database/06_create_procedures.sql`、第四个班级改系触发器、FastAPI 接口、前端页面均未开始。
-- 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。下一批准入仍以第 2.3 节外键更新策略、事务归属和页面分工等确认事项为前提（MySQL 环境已解决）。
+- 本批新增/修改：`docs/B成员开发计划.md`、`database/04_create_views.sql`、`database/05_create_triggers.sql`、`database/06_create_procedures.sql`、`database/tests/**`（含 baseline 只读副本、测试迁移、过程测试、并发脚本、日志、README、RUN_RECORD）。公共表结构、A 的建表脚本、C 的公共框架均未修改。
+- 已安装 MySQL 8.0.46（服务器+命令行客户端），未改动 SQL Server；未安装项目依赖（Python/npm）。已连接的是本次新建的 MySQL 测试库 `studentms_b_test_20261220`，未连接现有业务库；已实际执行第一批 T01~T13、T20a、T21、T22 和第二批 T14~T19、T20b、T24a/b/c、T25 及并发/超长/OUT 场景并记录。root 密码已由用户自行设置并验证无密码登录失败。
+- 第四个班级改系触发器、FastAPI 接口、前端页面仍未开始；T23 不在本批范围。
+- 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。公共表结构的 `ON UPDATE CASCADE` 仅测试迁移，仍待 A/C 批准；接口/页面分工等确认事项仍待后续。
 
 ---
 
@@ -1269,7 +1272,7 @@ ORDER BY Kind, ID;
 | 测试基线副本方式 | 当前用 main 56eb860 的只读副本（SHA-256 已记录）；A 交付 `02_create_tables.sql` 后切换并删除副本 | A |
 | 初始化顺序 | 本批测试用“表→视图→触发器→夹具（人数列默认 0）”；最终 `03_insert_data.sql` 是否按此，需 A 确认 | A |
 
-### 12.2 后续开发 `sp_ChangeClassID` 时必须确认
+### 12.2 `sp_ChangeClassID` 公共化/接口集成时必须确认
 
 | 事项 | 建议/推荐 | 需要谁 |
 |---|---|---|
@@ -1299,4 +1302,4 @@ ORDER BY Kind, ID;
 
 ---
 
-*本版到此结束。本批视图/触发器/测试脚本已写入个人功能分支并在 MySQL 8.0.46 隔离测试库实际通过 T01~T13、T20a、T21、T22，详见 `database/tests/RUN_RECORD.md`。`sp_ChangeClassID`、接口和页面仍未实现；后续先确认外键更新策略与事务归属，再推进存储过程、接口和页面。*
+*本版到此结束。视图、三个学生触发器、`sp_ChangeClassID` 与仅测试库的外键迁移已在 MySQL 8.0.46 隔离测试库实际通过第一、二批测试，详见 `database/tests/RUN_RECORD.md`。公共表结构、接口和页面仍未完成；后续先确认公共外键调整与事务调用约定，再推进接口和页面。*

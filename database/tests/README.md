@@ -4,8 +4,10 @@
 
 - `database/04_create_views.sql`：`v_ClubStudentCount`
 - `database/05_create_triggers.sql`：`trg_Student_Insert`、`trg_Student_Delete`、`trg_Student_Update`
-- 本目录：测试库初始化、夹具、正向/负向测试、一致性核验、运行记录
-- **不包含**：`sp_ChangeClassID`（等外键更新策略确认后再实现）、`trg_Class_UpdateDept`（后续确认）、FastAPI 接口、前端页面
+- `database/06_create_procedures.sql`：B 的 `sp_ChangeClassID`（第二批；C 的游标过程尚未加入）
+- `database/tests/migrations/`：仅测试库的外键 `ON UPDATE CASCADE` 迁移与回滚（不是公共表结构）
+- 本目录：测试库初始化、夹具、第一批测试、过程顺序测试、并发测试、一致性核验、运行记录
+- **不包含**：`trg_Class_UpdateDept`（本批不实现）、FastAPI 接口、前端页面（尚未开始）
 
 ## 2. 实际环境状态（2026-12-20 更新）
 
@@ -13,7 +15,7 @@
 - 安装目录：`D:\MySQL\Server8.0`；数据目录：`D:\MySQL\data`。
 - Windows 服务：`MySQL80`，正在运行，启动类型 Automatic；端口 3306，仅监听 `127.0.0.1`。
 - 测试库 `studentms_b_test_20261220` 已创建；专用测试账号 `b_test` 已创建，仅有测试库级权限，不使用 root 跑日常测试。
-- 本批 **T01~T13、T20a、T21、T22 已实际执行通过**；T14 及之后未实现。实际结果和日志见 `RUN_RECORD.md` 与 `logs/`。
+- 第一批 **T01~T13、T20a、T21、T22** 已实际执行通过；第二批 **T14~T19、T20b、T24a/b/c、T25** 及大小写/空格/空班/超长/OUT 失败/并发增删转场景也已实际通过。T23 不在本批范围；接口和页面尚未实现。实际结果和日志见 `RUN_RECORD.md` 与 `logs/`。
 - root 密码已由用户自行设置（未写入仓库/日志）；无密码登录已被拒绝（1045）。以后修改可运行 `D:\MySQL\set_root_password.bat`。
 
 > 首次执行时 `05_create_triggers.sql` 因 binlog + 非 SUPER 账号返回 1419；已在服务器配置 `log_bin_trust_function_creators=1` 并重启，未给测试账号授予 SUPER。详见 `RUN_RECORD.md`。
@@ -42,7 +44,7 @@
 
 ## 5. 执行顺序
 
-前提：MySQL 8.0 已启动；`mysql.exe` 可用（本机路径 `D:\MySQL\Server8.0\bin\mysql.exe`，如未加入 PATH 请使用完整路径）；第 1 步需要具有创建数据库权限的管理员账号，第 2~7 步使用专用测试账号 `b_test`（不要用 root 跑日常测试）。
+前提：MySQL 8.0 已启动；`mysql.exe` 可用（本机路径 `D:\MySQL\Server8.0\bin\mysql.exe`，如未加入 PATH 请使用完整路径）；第 1 步需要具有创建数据库权限的管理员账号，第 2~11 步使用专用测试账号 `b_test`（不要用 root 跑日常测试）。第 8 步的迁移**仅用于测试库**，不代表公共表结构已批准。
 
 ```text
 # 1. 创建隔离测试库（若已存在会失败，请换名）；需管理员账号
@@ -66,6 +68,24 @@ mysql --default-character-set=utf8mb4 --force -u b_test -p studentms_b_test_2026
 
 # 7. 一致性核验
 mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/30_consistency_checks.sql
+
+# 8. 第二批：测试库外键迁移（ON UPDATE CASCADE / ON DELETE RESTRICT；仅测试库）
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/migrations/01_test_only_enable_student_class_cascade.sql
+
+# 9. 第二批：创建 sp_ChangeClassID
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/06_create_procedures.sql
+
+# 10. 第二批：过程顺序测试（含预期错误，需要 --force）
+mysql --default-character-set=utf8mb4 --force -u b_test -p studentms_b_test_20261220 < database/tests/40_procedure_tests.sql
+
+# 11. 第二批：并发测试（第三连接作为行锁屏障；读取 .env，不打印密码）
+python database/tests/run_concurrency_tests.py
+```
+
+回滚测试库外键迁移（恢复到 NO ACTION / NO ACTION）：
+
+```text
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/migrations/01_test_only_enable_student_class_cascade_rollback.sql
 ```
 
 说明：
@@ -113,12 +133,18 @@ mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < d
 | `10_positive_tests.sql` | 正向测试 T01~T09、T20a、T21、T22 |
 | `20_negative_tests.sql` | 负向测试 T10~T13（核对错误码和数据状态） |
 | `30_consistency_checks.sql` | V1/V2/V3/V3b + V4/V5 快照 |
+| `migrations/01_test_only_enable_student_class_cascade.sql` | 仅测试库：Student→Class 外键 ON UPDATE CASCADE / ON DELETE RESTRICT |
+| `migrations/01_test_only_enable_student_class_cascade_rollback.sql` | 恢复原外键（NO ACTION） |
+| `40_procedure_tests.sql` | T14~T19、T20b、T25 及重名/空格/超长/OUT 失败场景 |
+| `run_concurrency_tests.py` | 可复现并发测试（行锁屏障 + 双连接） |
 | `README.md` | 本说明 |
-| `RUN_RECORD.md` | 实际环境检查与执行记录（当前为阻塞状态） |
+| `RUN_RECORD.md` | 实际执行记录（第一批 + 第二批） |
 
 ## 8. 已完成 / 后续事项
 
-- **本批已完成并实际通过**：T01~T13、T20a、T21、T22（MySQL 8.0.46，测试账号 `b_test`，测试库 `studentms_b_test_20261220`）。实际输出、错误码和日志见 `RUN_RECORD.md` 与 `logs/`。
-- **后续**：T14~T19、T20b、T23、T24a/T24b/T24c、T25 依赖 `sp_ChangeClassID`、外键 `ON UPDATE CASCADE`、事务归属确认，属于下一批数据库开发；当前未实现、未执行。
-- 接口与页面（A01~A16、P01~P14）属于后续阶段，不在本批范围。
+- **第一批已完成并实际通过**：T01~T13、T20a、T21、T22。
+- **第二批已完成并实际通过**：T14~T19、T20b、T24a/b/c、T25；大小写/首尾空格/空班/超长参数/OUT 失败状态；改号与学生新增、转班、删除并发（双连接协调）；第一批回归。证据见 `RUN_RECORD.md` 第 8、9 节和 `logs/`。
+- **公共表结构尚待小组确认**：测试库的 `ON UPDATE CASCADE` 迁移不代表公共表结构已批准；`database/er/StudentMS.sql`、`02_create_tables.sql`、main/develop 未改。
+- **T23 班级改系不在本批范围**；第四个班级改系触发器未实现。
+- 接口与页面（A01~A16、P01~P14）尚未实现，属于后续阶段。
 - root 密码已由用户自行设置并验证无密码登录被拒绝；详见 `RUN_RECORD.md` 第 6 节。不影响测试账号的日常使用。

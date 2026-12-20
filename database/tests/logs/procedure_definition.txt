@@ -1,0 +1,136 @@
+*************************** 1. row ***************************
+           Procedure: sp_ChangeClassID
+            sql_mode: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+    Create Procedure: CREATE DEFINER=`b_test`@`127.0.0.1` PROCEDURE `sp_ChangeClassID`(
+    IN p_OldClassID VARCHAR(64),
+    IN p_NewClassID VARCHAR(64),
+    OUT p_StudentCount INT
+)
+BEGIN
+    DECLARE v_OldRow VARCHAR(64) DEFAULT NULL;
+    DECLARE v_NotFound TINYINT DEFAULT 0;
+    DECLARE v_BeforeCount INT DEFAULT 0;
+    DECLARE v_AfterCount INT DEFAULT 0;
+    DECLARE v_OldDeptID VARCHAR(20);
+    DECLARE v_OldMajor VARCHAR(100);
+    DECLARE v_OldYear INT;
+    DECLARE v_OldClassCount INT;
+    DECLARE v_NewExists INT DEFAULT 0;
+    DECLARE v_NewMatch INT DEFAULT 0;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_NotFound = 1;
+
+    
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_NEW_CLASS_EXISTS';
+    END;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    
+    SET p_StudentCount = NULL;
+
+    SET p_OldClassID = TRIM(p_OldClassID);
+    SET p_NewClassID = TRIM(p_NewClassID);
+
+    IF p_OldClassID IS NULL OR p_OldClassID = ''
+       OR p_NewClassID IS NULL OR p_NewClassID = ''
+       OR CHAR_LENGTH(p_OldClassID) > 20
+       OR CHAR_LENGTH(p_NewClassID) > 20 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_INVALID_CLASS_ID';
+    END IF;
+
+    
+    IF p_OldClassID = p_NewClassID THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_SAME_CLASS_ID';
+    END IF;
+
+    START TRANSACTION;
+
+    
+    
+    
+    SELECT COUNT(*) INTO v_BeforeCount
+    FROM Student
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
+
+    
+    SET v_NotFound = 0;
+    SELECT ClassID, DeptID, MajorName, EnrollmentYear, StudentCount
+      INTO v_OldRow, v_OldDeptID, v_OldMajor, v_OldYear, v_OldClassCount
+    FROM Class
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
+
+    IF v_NotFound = 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_OLD_CLASS_NOT_FOUND';
+    END IF;
+
+    
+    SELECT COUNT(*) INTO v_NewExists
+    FROM Class
+    WHERE ClassID = p_NewClassID;
+
+    IF v_NewExists > 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_NEW_CLASS_EXISTS';
+    END IF;
+
+    
+    UPDATE Class
+    SET ClassID = p_NewClassID
+    WHERE ClassID = p_OldClassID;
+
+    
+    SET v_NotFound = 0;
+    SELECT ClassID INTO v_OldRow
+    FROM Class
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
+
+    IF v_NotFound = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_UPDATE_NOT_APPLIED';
+    END IF;
+
+    
+    SELECT COUNT(*) INTO v_NewMatch
+    FROM Class
+    WHERE ClassID = p_NewClassID
+      AND DeptID = v_OldDeptID
+      AND MajorName = v_OldMajor
+      AND EnrollmentYear = v_OldYear
+      AND StudentCount = v_OldClassCount;
+
+    IF v_NewMatch <> 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_RENAME_VERIFY_FAILED';
+    END IF;
+
+    
+    SELECT COUNT(*) INTO v_AfterCount
+    FROM Student
+    WHERE ClassID = p_NewClassID;
+
+    IF v_AfterCount <> v_BeforeCount THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_RENAME_COUNT_MISMATCH';
+    END IF;
+
+    SET p_StudentCount = v_AfterCount;
+    COMMIT;
+END
+character_set_client: utf8mb4
+collation_connection: utf8mb4_0900_ai_ci
+  Database Collation: utf8mb4_0900_ai_ci
