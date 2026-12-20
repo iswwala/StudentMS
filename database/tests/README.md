@@ -37,10 +37,10 @@
 ## 4. 测试库隔离
 
 - 计划使用的测试库名：`studentms_b_test_20261220`（**本次未创建**）。
-- `00_create_test_database.sql` 使用 `CREATE DATABASE`，**不使用 IF NOT EXISTS，也不 DROP**：如果同名库已经存在，脚本会失败，不会覆盖已有数据。若已存在，请改用新的唯一名称，并同步修改本目录各脚本中的 `USE`。
+- `00_create_test_database.sql` 使用 `CREATE DATABASE`，**不使用 IF NOT EXISTS，也不 DROP**：如果同名库已经存在，脚本会失败，不会覆盖已有数据。若已存在，请改用新的唯一名称，并同步修改本目录各脚本中的 `USE` 以及 `sp_b_test_reset_fixture` 的 `DATABASE()` 护栏。
 - 只能在这个测试库执行；不得连接或修改现有业务库。
 - 每个脚本开头可用 `SELECT DATABASE();` 确认当前库。
-- 测试夹具重置过程会删除测试库数据，**绝不能**在业务库或共享库执行。
+- 测试夹具重置过程会删除测试库数据，**绝不能**在业务库或共享库执行。过程内还有 `DATABASE()` 安全护栏：默认库不是 `studentms_b_test_20261220` 时直接 SIGNAL `B_TEST_DATABASE_MISMATCH`；若更改库名，护栏名也要同步修改。
 
 ## 5. 执行顺序
 

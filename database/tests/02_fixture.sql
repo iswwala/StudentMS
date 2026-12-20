@@ -17,6 +17,12 @@ DELIMITER $$
 
 CREATE PROCEDURE sp_b_test_reset_fixture()
 BEGIN
+    -- 安全护栏：只允许在本次约定的隔离测试库执行，避免误删业务库数据。
+    IF DATABASE() IS NULL OR DATABASE() <> 'studentms_b_test_20261220' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_TEST_DATABASE_MISMATCH';
+    END IF;
+
     -- 子表 -> 父表；删除学生会触发 trg_Student_Delete。
     DELETE FROM Student_Club;
     DELETE FROM Student;
