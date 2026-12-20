@@ -1090,7 +1090,7 @@ ORDER BY Kind, ID;
 | T20a 事务回滚（本轮） | 基准 | `START TRANSACTION; INSERT S05 到 C02; UPDATE S04 到 C01; ROLLBACK;` | 事务内触发器已改人数；回滚后 S05 不存在、S04 回 C03；C01=2、C02=1、C03=1、D01=3、D02=1，人数全部恢复 | V5 与基准一致；V1/V2/V3 无返回行；S05 不存在 |
 | T20b 过程失败回滚（后续） | 基准 | 在测试库创建临时触发器 `AFTER UPDATE ON Class` → SIGNAL 'TEST_FAIL'；CALL C01→C01X；删除临时触发器 | CALL 失败；C01 存在、C01X 不存在、S01/S02 仍为 C01、人数/学会关联不变；无半成品 | V1/V2/V3/V4；`SELECT COUNT(*) FROM Class WHERE ClassID IN ('C01','C01X')`=1 |
 | T21 删除全部成员后的空学会 | 基准；K01 有 S01、S02 | `DELETE FROM Student_Club WHERE ClubID='K01'` | 删除成功；K01 仍有 0 行显示为 0；K01 学会不消失；仅影响统计 | V3；V3b 无返回行；K01=0 |
-| T22 初始化顺序 | 全新测试库 | 按 01/02/04/05/06 → 03（人数列不写/写 0）→ 07 初始化 | V1/V2 无返回行；V3 无返回行；夹具人数正确 | V1/V2/V3/V3b |
+| T22 初始化顺序 | 全新测试库 | 按 `database/tests/README.md` 顺序：建库 → 基线表 → 04 视图 → 05 触发器 → 02 夹具（触发器先于学生、人数列默认/0） | V1/V2/V3/V3b 无返回行；夹具人数正确 | V1/V2/V3/V3b |
 | T23 班级改系（若确认增补触发器） | 基准 | `UPDATE Class SET DeptID='D02' WHERE ClassID='C01'` | C01 人数不变（2）；D01=1（仅 S03 在 C02）、D02=3（S04+C01 两人）；若触发唯一约束冲突则失败且无变化 | V1/V2；D01=1、D02=3 |
 | T24a 并发：同旧班号→不同新班号 | 基准 | 双会话同时 CALL `sp_ChangeClassID('C01','C01A')` 与 `('C01','C01B')` | 恰好一个成功；另一个返回 404（旧班号不存在）且不产生 C01A/C01B 之外的变化；学生只落到成功的新班号；无半成品 | V1/V2/V3/V4；`SELECT COUNT(*) FROM Class WHERE ClassID IN ('C01','C01A','C01B')`=1；学生数=2 |
 | T24b 并发：同旧班号→同一新班号 | 基准 | 双会话同时 CALL `sp_ChangeClassID('C01','C01R')` | 恰好一个成功；另一个返回 404；只生成一个 C01R；学生只移动一次；返回人数一致；无重复计数 | V1/V2/V3/V4；C01R 存在且学生数=2；C01 不存在；`SELECT @b_cnt` 两次中成功的一次为 2 |
