@@ -3,7 +3,7 @@
 - 日期：2026-12-20（UTC+8）
 - 分支：`feature/b-db-objects`（基于 develop `efa4f2e`；未修改 main/develop，未推送/合并）
 - 目标：验证 main 56eb860 基线下的视图 `v_ClubStudentCount` 与三个学生触发器
-- **结论：第一批 T01~T13、T20a、T21、T22 已通过；第二批 T14~T19、T20b、T24a/b/c、T25 及补充场景也已在独立测试库实际通过（MySQL 8.0.46）。公共表结构仍未修改，接口/页面未实现。**
+- **结论：第一批 T01~T13、T20a、T21、T22 已通过；第二批 T14~T19、T20b、T24a/b/c、T25 及补充场景也已在独立测试库实际通过（MySQL 8.0.46）。第三批 B 的两个 FastAPI 接口已在当前分支的 C 框架上通过 28 项接口测试和 live HTTP，详见 `backend/tests/RUN_RECORD.md`；公共表结构仍未修改，Vue 页面和完整系统集成未完成。**
 
 ## 1. MySQL 实际环境
 
@@ -164,7 +164,7 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 - 正式过程：`database/06_create_procedures.sql` 中的 `sp_ChangeClassID`（B 段；当前 06 中未发现 C 的游标过程）。
 - 参数：`IN OldClassID VARCHAR(64)`、`IN NewClassID VARCHAR(64)`、`OUT StudentCount INT`。
 - 事务：过程内 `START TRANSACTION / COMMIT / ROLLBACK`。
-- 锁顺序：先 `SELECT COUNT(*) ... FROM Student WHERE ClassID=旧 FOR UPDATE` 锁旧班学生行，再锁旧班 Class 行。原因：学生触发器的更新顺序是 `Student -> Class`；若过程先锁 Class 再级联 Student，会与并发的学生删除/转班形成死锁。第一次并发测试曾出现 1213，改为该顺序后复测通过。
+- 锁顺序：先 `SELECT COUNT(*) ... FROM Student WHERE ClassID=旧 FOR UPDATE` 锁旧班学生行，再锁旧班 Class 行。原因：学生触发器的更新顺序是 `Student -> Class`；若过程先锁 Class 再级联 Student，会与并发的学生删除/转班形成死锁。第一次并发测试曾出现 1213，改为该顺序后已覆盖场景复测通过；这不等于所有并发路径都不会出现死锁。
 - 失败回滚：`SQLEXCEPTION` handler 执行 `ROLLBACK` 后 `RESIGNAL`；1062 handler 映射为 `B_NEW_CLASS_EXISTS`；成功后校验旧行消失、新行属性一致、人数一致。
 
 ### 8.3 顺序测试实际结果（`40_procedure_tests_final.txt`）
@@ -202,7 +202,7 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 | 改号与学生转班并发 | 改号成功（OUT=2）；UPDATE S03→C01 失败 1452；C01R=2、C02=1、D01=3 | 0 |
 | 改号与删除学生并发 | 改号成功（OUT=2）；B 删除 S02 成功；C01R=1、D01=2、K01=1 | 0 |
 
-说明：上述“新增/转班失败 1452”是改号先提交后的预期外键拒绝，失败方没有留下半成品；不是测试脚本错误。第一次使用“先锁 Class 再锁 Student”的实现时，改号与删除学生并发出现 `ERROR 1213 Deadlock`；改为“先锁 Student 再锁 Class”后复测通过，并已更新 `database/06_create_procedures.sql`。
+说明：上述“新增/转班失败 1452”是改号先提交后的预期外键拒绝，失败方没有留下半成品；不是测试脚本错误。第一次使用“先锁 Class 再锁 Student”的实现时，改号与删除学生并发出现 `ERROR 1213 Deadlock`；改为“先锁 Student 再锁 Class”后，本批已覆盖并发场景复测通过，并已更新 `database/06_create_procedures.sql`。这只说明已覆盖场景通过，不能据此声称所有并发路径永远不会再出现死锁。
 
 ### 8.5 第一批回归（迁移与过程加入后）
 
@@ -223,7 +223,7 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 
 - **独立测试库验证通过**：`sp_ChangeClassID`、测试迁移、T14~T19、T20b、T24a/b/c、T25、大小写/空格/空班/超长/OUT 失败状态、改号与学生增删转并发、第一批回归，均在 MySQL 8.0.46 的 `studentms_b_test_20261220` 实际执行通过。
 - **公共表结构尚待小组确认**：`ON UPDATE CASCADE` 只是测试迁移，公共 `database/er/StudentMS.sql`、`02_create_tables.sql`、main/develop、业务库未改。
-- **接口和页面尚未实现**：本轮没有 FastAPI 接口和 Vue 页面；`database/tests/run_concurrency_tests.py` 是测试脚本，不是业务接口。
+- **接口和页面**：第二轮时尚未实现；第三批已实现并验证 B 的 `GET /api/clubs/statistics` 和 `POST /api/classes/change-id`，详见 `backend/tests/RUN_RECORD.md`。Vue 页面尚未实现；`database/tests/run_concurrency_tests.py` 是数据库并发测试脚本，不是业务接口。
 - **最终测试库状态**：`fk_student_class_test / CASCADE / RESTRICT`；C01=2、C02=1、C03=1、C04=0；D01=3、D02=1；K01=2、K02=1、K03=0；学生 4、学会关联 3、触发器 3、过程 1；`sp_b_test_check_counts` 无不一致行。证据：`logs/final_second_batch_state.txt`。
 
 未来后端调用边界（供 C 确认）：
@@ -231,6 +231,6 @@ T13: ERROR 1451 (23000) — foreign key constraint fails (Student_Club.StudentID
 - 过程负责事务；后端必须用 AUTOCOMMIT 连接调用，不能再包 SQLAlchemy 显式事务，不能与过程内 START TRANSACTION 嵌套/混用；调用后不要手动 COMMIT。
 - CALL、`SELECT @b_student_count`、以及必要的错误判断必须在**同一连接**上完成；不能 CALL 用一个连接、读 OUT 用连接池中的另一个连接。
 - 调用前 `SET @b_student_count = NULL`；只有 CALL 成功才读取 `SELECT @b_student_count`；失败分支不得使用 OUT 值。
-- 1062/`B_NEW_CLASS_EXISTS` → 409；`B_OLD_CLASS_NOT_FOUND` → 404；`B_INVALID_CLASS_ID`/`B_SAME_CLASS_ID` → 400；1213/1205 死锁/锁等待 → 409 提示重试；其他 500。
+- 1062/`B_NEW_CLASS_EXISTS` → 409；`B_OLD_CLASS_NOT_FOUND` → 404；`B_INVALID_CLASS_ID`/`B_SAME_CLASS_ID` → 400；1213/1205 死锁/锁等待 → 409，明确提示“操作冲突，请刷新后重试”，不自动重试；其他 500。
 - 参数超过 20 字符（21~64）会得到 1644 `B_INVALID_CLASS_ID`；直接 CALL 超过 64 字符会得到 1406（参数绑定阶段）。API 必须在调用前校验 ≤20，不能依赖过程体处理超长。
 - 当前过程不做缓存/连接状态清理之外的额外调度；后端不得并发复用同一连接执行嵌套事务。
