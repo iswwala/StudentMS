@@ -11,7 +11,7 @@
 > 本机可用仓库：`E:\大学文件\StudentMS`。第一版核查时工作树为 main 56eb860；本批已在本地创建并切换到 `feature/b-db-objects`（基于 develop efa4f2e）；main/develop 未改动，未推送、未合并。
 > 本机没有可用的 `git` 命令行，因此通过 Python 读取/克隆/操作仓库；**没有执行** `reset --hard`、`git clean` 或任何会删除用户文件的命令。
 >
-> **本批实际执行状态**：本机未发现 MySQL/MariaDB（详见 `database/tests/RUN_RECORD.md`）。已完成 `database/04_create_views.sql`、`database/05_create_triggers.sql` 和 `database/tests/**` 脚本；**视图和触发器尚未在真实 MySQL 上执行，T01~T13/T20a/T21/T22 均未判定通过**。不伪造运行结果。
+> **本批实际执行状态（2026-12-20 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。视图与三个学生触发器已在隔离测试库 `studentms_b_test_20261220` 中以专用账号 `b_test` 实际执行，**T01~T13、T20a、T21、T22 已实际通过**；详情见 `database/tests/RUN_RECORD.md`。`sp_ChangeClassID`、接口、页面仍未实现；root 密码待用户自行设置。
 
 标记约定：
 - **【已核验事实】**：直接来自仓库文件、Git 历史或 GitHub 元数据。
@@ -74,7 +74,7 @@
 4. 编号 SQL（01~07）、前后端主要文件和测试文件在 main 和 develop 中均为 0 字节空文件。
 5. 当前**没有任何可运行的后端/前端入口**：`backend/app/main.py`、`frontend/src/main.js`、`frontend/package.json`、`backend/requirements.txt` 都是空的；不能假设 C 已完成，也不能假设项目可以启动。
 
-### 1.4 读取范围与未执行事项【已核验事实】
+### 1.4 第一版读取范围与当时未执行事项【已核验事实】
 
 - 已读取/解析：
   - `README.md` 全文（749 行）
@@ -85,7 +85,7 @@
   - `docs/ER_Analysis.md` 全文（590 行）
   - `docs/databese-design/StudentMS.png`（已查看图像；1298×516）
   - `docs/学生管理系统_项目实施方案与协作规范.docx`（已用 python-docx 提取正文与表格，共 433 行文本/表格行）
-- **没有执行**：安装项目依赖（未安装 `requirements.txt`/npm 依赖）、连接或修改任何 MySQL 业务库、启动 FastAPI 或 Vue、执行任何 SQL、运行任何测试程序。本文所有 SQL 均为**草案**，需要在下一阶段的独立测试库中验证。
+- 第一版核查时**没有执行**：安装项目依赖、连接或修改任何 MySQL 业务库、启动 FastAPI 或 Vue、执行任何 SQL、运行任何测试程序。第二批已安装 MySQL 8.0.46、创建独立测试库并实际执行 T01~T13、T20a、T21、T22，结果见 `database/tests/RUN_RECORD.md`；存储过程仍未实现。
 
 ### 1.5 文件分类汇总【已核验事实 + 少量判断】
 
@@ -136,7 +136,7 @@
 
 **A. 当前必须确认（只阻塞相应对接，不阻塞本批视图和三个学生触发器）**
 
-1. **MySQL 测试环境**：本机未发现 MySQL/MariaDB 服务、客户端或 3306 监听，无法创建测试库；需要提供 MySQL 8.0 实例（建议 ≥8.0.16）与测试库权限。视图和触发器 SQL 可先完成，但“实际验证”在当前环境被阻塞。
+1. **MySQL 测试环境（已解决）**：已安装 MySQL 8.0.46（≥8.0.16），服务 `MySQL80` 运行中；已创建测试库 `studentms_b_test_20261220` 与专用账号 `b_test`；视图/三个触发器已实际测试通过。root 密码待用户自行设置。
 2. **测试基线来源**：main 的 `database/er/StudentMS.sql`（56eb860）目前没有进入 develop。B 以只读方式保存其测试用副本并记录来源提交；等 A 交付 `02_create_tables.sql` 后切换为公共脚本，不改本次测试逻辑。需 A 确认此临时方式。
 3. **初始化顺序**：本批测试使用“先建表、再装触发器、再插入学生，人数列默认/0”的顺序；最终 `03_insert_data.sql` 是否按此顺序由 A 确认（详见 4.6 / 5.2）。
 
@@ -402,7 +402,7 @@
 
 **目标**：每个学会一行，包含没有成员的学会；空学会人数为 0，不能统计为 1。
 
-**草案 SQL**（`database/04_create_views.sql`，草案，未执行）：
+**实际 SQL**（`database/04_create_views.sql`，已在测试库实际执行）：
 
 ```sql
 CREATE OR REPLACE VIEW v_ClubStudentCount AS
@@ -430,7 +430,7 @@ GROUP BY c.ClubID, c.ClubName;
 
 **对象**（沿用 README 命名）：`trg_Student_Insert`、`trg_Student_Delete`、`trg_Student_Update`，均为 `AFTER` 触发器，逐行维护；同一个事务内与学生的 DML 原子执行。
 
-**草案 SQL**（`database/05_create_triggers.sql`，草案，未执行）：
+**实际 SQL**（`database/05_create_triggers.sql`，已在测试库实际执行）：
 
 ```sql
 DELIMITER $$
@@ -995,7 +995,7 @@ DELIMITER ;
 | 阶段 | 时间 | 主要工作/修改文件 | 依赖 | 完成标准（DoD） |
 |---|---|---|---|---|
 | P0 协调与基线 | 0.5 人日（可并行等待） | 本文件修订；确认第 2.3 节 A 类事项；准备测试基线副本；确认 MySQL 8.0（≥8.0.16）与测试库 | 环境/测试库权限；A 确认测试基线方式 | 测试基线来源记录清楚；MySQL 可用、版本/sql_mode/隔离级别已记录（当前本机未满足） |
-| **P1a 本轮：视图+三个触发器** | 0.5~1 人日 | `database/04_create_views.sql`、`05_create_triggers.sql`、`database/tests/**`；本批测试记录 | MySQL 8.0 测试库（当前缺失）；不依赖 C 的框架；不依赖外键策略确认 | 视图/触发器在真实 MySQL 中创建成功；**T01~T13、T20a、T21、T22 实际执行通过并记录**；无关闭外键/删外键/禁用触发器；初始化先触发器后数据，人数列不重复写 |
+| **P1a 本轮：视图+三个触发器** | 0.5~1 人日 | `database/04_create_views.sql`、`05_create_triggers.sql`、`database/tests/**`；本批测试记录 | MySQL 8.0.46 测试库（已就绪）；不依赖 C 的框架；不依赖外键策略确认 | 视图/触发器在真实 MySQL 中创建成功；**T01~T13、T20a、T21、T22 已实际执行通过并记录**；无关闭外键/删外键/禁用触发器；初始化先触发器后数据，人数列不重复写 |
 | **P1b 后续：班号修改存储过程** | 0.5~1 人日 | `06_create_procedures.sql`（B 段）；外键迁移确认后；修订版过程 | A/C 确认外键 ON UPDATE CASCADE；事务归属；MySQL 测试库 | **T14~T19、T20b、T23、T24a/T24b/T24c、T25 实际执行通过并记录**；参数超长直接 CALL/API 的错误表现记录；并发三场景通过 |
 | P2 后端接口 | 1 人日 | `backend/app/api/clubs_advanced.py`、`classes_advanced.py`、`services/advanced_service.py`、`schemas/advanced.py`、`backend/tests/test_advanced_api.py`；由 C 接入 `main.py` | C 的 `database.py`/`engine`、C 的路由集成与异常包装；P1a/P1b 合入 | **A01~A16 通过**（含 A15 的 CALL 结果集清理/OUT 读取/连接复用）；静态路由顺序、错误码/包装；无触发器手动接口 |
 | P3 前端页面 | 1 人日 | `frontend/src/views/ClubStatistics.vue`、`ChangeClass.vue`、`frontend/src/api/advanced.js`；由 C 接入路由/菜单 | C 的前端脚手架、`GET /api/classes` 返回 `StudentCount`；P2 接口可用 | **P01~P14 通过**（P11a/P11b 覆盖业务失败与网络/服务端不确定；P14 覆盖清理入会关联后学会人数减少）；空学会 0；成功结果面板显示实际人数并刷新 |
@@ -1010,7 +1010,7 @@ DELIMITER ;
 - P4：D 的测试记录与端到端联调；编号不新增重复项，只引用上述结果。
 
 **阶段注意事项**：
-- 当前本机没有 MySQL，P1a 的 SQL/测试脚本可以完成和静态检查，但**不能声称实际通过**；必须先解决 MySQL 8.0 测试环境。已实际需要的环境项：MySQL 8.0（≥8.0.16）、可创建独立测试库的账号；本机未发现 `mysql`/`mysqld`、无服务、无 3306 监听、无 Docker/WSL 可用发行版，Python 环境也没有 PyMySQL。
+- P1a 已实际执行：MySQL 8.0.46 已安装，测试库 `studentms_b_test_20261220` 与专用账号 `b_test` 已创建；首次 `05_create_triggers.sql` 因 binlog 且账号无 SUPER 返回 1419，已通过 `log_bin_trust_function_creators=1` 解决（未授予 SUPER），随后完成全部测试。首轮无触发器夹具暴露出测试保护缺口，已给 `sp_b_test_reset_fixture` 增加触发器存在性护栏。详见 `database/tests/RUN_RECORD.md`。P1b 仍等待外键/事务决策。
 - P1b 不能把“空班通过”当成完成；非空班成功路径依赖外键变更。过程事务归属、锁/隔离、参数超长策略按 5.3.3/5.3.4 修订后实施。
 - P2 在 C 的 `database.py` 未交付前，可先写可注入 `engine` 的服务和测试用临时 app；不要在 B 的路由里硬编码数据库连接。
 - P3 在 C 的页面框架未交付前，可按 6.4 的临时 Vite 工程验证 SFC；不得把临时工程、mock 或公共布局提交进仓库。
@@ -1191,17 +1191,18 @@ ORDER BY Kind, ID;
 
 | 文件 | 内容 | 状态/阶段 |
 |---|---|---|
-| `docs/B成员开发计划.md` | 本规划（已按第二批修订；本地分支未合并） | 本轮 |
-| `database/04_create_views.sql` | `v_ClubStudentCount` | **本批已写；未执行验证** |
-| `database/05_create_triggers.sql` | 3 个学生触发器 | **本批已写；未执行验证** |
-| `database/tests/00_create_test_database.sql` | 创建隔离测试库 | **本批已写** |
-| `database/tests/02_fixture.sql` | 测试夹具重置/一致性过程 | **本批已写；未执行验证** |
-| `database/tests/10_positive_tests.sql` | T01~T09、T20a、T21、T22 | **本批已写；未执行验证** |
-| `database/tests/20_negative_tests.sql` | T10~T13（错误码+数据状态） | **本批已写；未执行验证** |
-| `database/tests/30_consistency_checks.sql` | V1/V2/V3/V3b + V4/V5 | **本批已写** |
+| `docs/B成员开发计划.md` | 本规划（已按第二批修订并更新执行状态；本地分支未合并） | 本轮 |
+| `database/04_create_views.sql` | `v_ClubStudentCount` | **本批已实现；T01/T02/T03 等实际执行通过** |
+| `database/05_create_triggers.sql` | 3 个学生触发器 | **本批已实现；T04~T13/T20a/T21 实际执行通过** |
+| `database/tests/00_create_test_database.sql` | 创建隔离测试库 | **已实际执行**（以 root 创建测试库） |
+| `database/tests/02_fixture.sql` | 测试夹具重置/一致性过程；含 DATABASE/触发器护栏 | **已实际执行；T01~T13/T20a/T21/T22 通过** |
+| `database/tests/10_positive_tests.sql` | T01~T09、T20a、T21、T22 | **已实际执行通过** |
+| `database/tests/20_negative_tests.sql` | T10~T13（错误码+数据状态） | **已实际执行通过**（1452/1062/1452/1451） |
+| `database/tests/30_consistency_checks.sql` | V1/V2/V3/V3b + V4/V5 | **已实际执行**；最终 V1/V2/V3/V3b 不一致计数均为 0 |
 | `database/tests/baseline/StudentMS.main-56eb860.sql` | main 56eb860 只读测试基线副本（SHA-256 见 PROVENANCE） | **本批已写** |
 | `database/tests/baseline/PROVENANCE.md` | 基线来源/哈希/迁移说明 | **本批已写** |
-| `database/tests/README.md`、`RUN_RECORD.md` | 运行说明与实际执行记录 | **本批已写；环境阻塞** |
+| `database/tests/README.md`、`RUN_RECORD.md` | 运行说明与实际执行记录 | **已更新为实际 MySQL 8.0.46 结果** |
+| `database/tests/logs/**` | 实际执行日志 | **已记录**（无密码） |
 | `database/06_create_procedures.sql`（B 段） | `sp_ChangeClassID`；不覆盖 C 的 `sp_CheckDepartmentCount` | P1b，后续 |
 | `backend/app/api/clubs_advanced.py` | 学会统计接口（建议文件名） | P2 |
 | `backend/app/api/classes_advanced.py` | 班号修改接口（建议文件名） | P2 |
@@ -1233,9 +1234,9 @@ ORDER BY Kind, ID;
 
 - 已在本地从 develop（efa4f2e）创建并切换到 `feature/b-db-objects`；`main`、`develop` 未修改；未推送、未合并。
 - 本批新增/修改：`docs/B成员开发计划.md`、`database/04_create_views.sql`、`database/05_create_triggers.sql`、`database/tests/**`（含 baseline 只读副本、测试脚本、README、RUN_RECORD）。公共表结构、A 的建表脚本、C 的公共框架均未修改。
-- 未安装项目依赖；未连接或修改任何业务数据库；未运行任何 MySQL 语句/测试（本机无 MySQL）。已执行的仅是仓库/环境检查和静态检查。
+- 已安装 MySQL 8.0.46（服务器+命令行客户端），未改动 SQL Server；未安装项目依赖（Python/npm）。已连接的是本次新建的 MySQL 测试库 `studentms_b_test_20261220`，未连接现有业务库；已实际执行 T01~T13、T20a、T21、T22 并记录。root 当前为空密码，待用户按 `D:\MySQL\set_root_password.bat` 自行设置。
 - `database/06_create_procedures.sql`、第四个班级改系触发器、FastAPI 接口、前端页面均未开始。
-- 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。下一批准入仍以第 2.3 节 A 类事项（尤其 MySQL 环境和外键策略）为前提。
+- 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。下一批准入仍以第 2.3 节外键更新策略、事务归属和页面分工等确认事项为前提（MySQL 环境已解决）。
 
 ---
 
@@ -1264,7 +1265,7 @@ ORDER BY Kind, ID;
 
 | 事项 | 建议/推荐 | 需要谁 |
 |---|---|---|
-| MySQL 8.0 测试环境与测试库权限 | 本机目前缺失；提供实例/账号后按 `database/tests/README.md` 执行 T01~T13/T20a/T21/T22 | 项目环境/负责人 |
+| MySQL 8.0 测试环境与测试库权限 | **已解决**：MySQL 8.0.46 已安装，测试库/专用账号已建，T01~T13/T20a/T21/T22 已通过；详见 RUN_RECORD | 已完成 |
 | 测试基线副本方式 | 当前用 main 56eb860 的只读副本（SHA-256 已记录）；A 交付 `02_create_tables.sql` 后切换并删除副本 | A |
 | 初始化顺序 | 本批测试用“表→视图→触发器→夹具（人数列默认 0）”；最终 `03_insert_data.sql` 是否按此，需 A 确认 | A |
 
@@ -1298,4 +1299,4 @@ ORDER BY Kind, ID;
 
 ---
 
-*本版到此结束。本批视图/触发器/测试脚本已写入个人功能分支；实际 MySQL 验证因环境缺失而阻塞，详见 `database/tests/RUN_RECORD.md`。后续先解决 MySQL 与测试基线确认，再推进存储过程、接口和页面。*
+*本版到此结束。本批视图/触发器/测试脚本已写入个人功能分支并在 MySQL 8.0.46 隔离测试库实际通过 T01~T13、T20a、T21、T22，详见 `database/tests/RUN_RECORD.md`。`sp_ChangeClassID`、接口和页面仍未实现；后续先确认外键更新策略与事务归属，再推进存储过程、接口和页面。*

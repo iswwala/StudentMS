@@ -7,19 +7,16 @@
 - 本目录：测试库初始化、夹具、正向/负向测试、一致性核验、运行记录
 - **不包含**：`sp_ChangeClassID`（等外键更新策略确认后再实现）、`trg_Class_UpdateDept`（后续确认）、FastAPI 接口、前端页面
 
-## 2. 实际环境状态（2026-12-20）
+## 2. 实际环境状态（2026-12-20 更新）
 
-本机检查结果：
+- 已安装 **MySQL Community Server 8.0.46**（Win64 x86_64，Oracle 官方 MSI，签名验证通过）。
+- 安装目录：`D:\MySQL\Server8.0`；数据目录：`D:\MySQL\data`。
+- Windows 服务：`MySQL80`，正在运行，启动类型 Automatic；端口 3306，仅监听 `127.0.0.1`。
+- 测试库 `studentms_b_test_20261220` 已创建；专用测试账号 `b_test` 已创建，仅有测试库级权限，不使用 root 跑日常测试。
+- 本批 **T01~T13、T20a、T21、T22 已实际执行通过**；T14 及之后未实现。实际结果和日志见 `RUN_RECORD.md` 与 `logs/`。
+- root 当前密码为空，需要用户自行设置（`D:\MySQL\set_root_password.bat`），密码不写入仓库/日志。
 
-- 没有 `mysql` / `mysqld` / `mysqladmin` 命令；
-- 没有名为 MySQL/MariaDB 的 Windows 服务；
-- `127.0.0.1:3306` 无监听；
-- C:、D:、E: 未找到 `mysql.exe` / `mysqld.exe`；
-- 常见安装目录、注册表卸载项均无 MySQL/MariaDB；
-- 没有 Docker/Podman；WSL 没有已安装的 Linux 发行版；
-- 随附 Python 环境没有 PyMySQL/SQLAlchemy。
-
-因此本轮**无法获得真实 MySQL 版本，也无法创建测试库或实际执行测试**。没有伪造运行结果，详细记录见 `RUN_RECORD.md`。测试脚本已经准备好，安装 MySQL 8.0（建议 ≥ 8.0.16）后按本说明运行。
+> 首次执行时 `05_create_triggers.sql` 因 binlog + 非 SUPER 账号返回 1419；已在服务器配置 `log_bin_trust_function_creators=1` 并重启，未给测试账号授予 SUPER。详见 `RUN_RECORD.md`。
 
 ## 3. 测试基线（main 56eb860）
 
@@ -36,38 +33,39 @@
 
 ## 4. 测试库隔离
 
-- 计划使用的测试库名：`studentms_b_test_20261220`（**本次未创建**）。
+- 本次使用的测试库名：`studentms_b_test_20261220`（**已创建**）。
+- 本机已创建专用测试账号 `b_test`@`localhost`、`b_test`@`127.0.0.1`，只有该测试库的权限；密码只保存在仓库根目录 `.env`（已忽略，不提交）。若重建账号，由管理员按 `RUN_RECORD.md` 中记录的权限授予，不使用 root 跑测试。
 - `00_create_test_database.sql` 使用 `CREATE DATABASE`，**不使用 IF NOT EXISTS，也不 DROP**：如果同名库已经存在，脚本会失败，不会覆盖已有数据。若已存在，请改用新的唯一名称，并同步修改本目录各脚本中的 `USE` 以及 `sp_b_test_reset_fixture` 的 `DATABASE()` 护栏。
 - 只能在这个测试库执行；不得连接或修改现有业务库。
 - 每个脚本开头可用 `SELECT DATABASE();` 确认当前库。
-- 测试夹具重置过程会删除测试库数据，**绝不能**在业务库或共享库执行。过程内还有 `DATABASE()` 安全护栏：默认库不是 `studentms_b_test_20261220` 时直接 SIGNAL `B_TEST_DATABASE_MISMATCH`；若更改库名，护栏名也要同步修改。
+- 测试夹具重置过程会删除测试库数据，**绝不能**在业务库或共享库执行。过程内有两个护栏：①默认库不是 `studentms_b_test_20261220` 时 SIGNAL `B_TEST_DATABASE_MISMATCH`；②三个学生触发器未全部存在时 SIGNAL `B_TRIGGERS_MISSING`，避免“触发器没装上但夹具看起来插入成功、人数全为 0”的假状态。若更改库名，第一个护栏也要同步修改。
 
 ## 5. 执行顺序
 
-前提：MySQL 8.0 已启动、有可创建测试库的账号；`mysql.exe` 可用（或使用支持 `DELIMITER` 的 DBeaver）。
+前提：MySQL 8.0 已启动；`mysql.exe` 可用（本机路径 `D:\MySQL\Server8.0\bin\mysql.exe`，如未加入 PATH 请使用完整路径）；第 1 步需要具有创建数据库权限的管理员账号，第 2~7 步使用专用测试账号 `b_test`（不要用 root 跑日常测试）。
 
 ```text
-# 1. 创建隔离测试库（若已存在会失败，请换名）
+# 1. 创建隔离测试库（若已存在会失败，请换名）；需管理员账号
 mysql --default-character-set=utf8mb4 -u root -p < database/tests/00_create_test_database.sql
 
-# 2. 建基线表（只读副本，内容与 main 56eb860 的 er SQL 相同）
-mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < database/tests/baseline/StudentMS.main-56eb860.sql
+# 2. 建基线表（只读副本，内容与 main 56eb860 的 er SQL 相同）；使用测试账号
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/baseline/StudentMS.main-56eb860.sql
 
-# 3. 安装视图、三个触发器
-mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < database/04_create_views.sql
-mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < database/05_create_triggers.sql
+# 3. 安装视图、三个触发器；使用测试账号
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/04_create_views.sql
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/05_create_triggers.sql
 
-# 4. 安装夹具/核验过程并首次灌入夹具（触发器必须已安装）
-mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < database/tests/02_fixture.sql
+# 4. 安装夹具/核验过程并首次灌入夹具（触发器必须已安装）；使用测试账号
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/02_fixture.sql
 
 # 5. 正向测试（无预期错误）
-mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < database/tests/10_positive_tests.sql
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/10_positive_tests.sql
 
 # 6. 负向测试（含预期失败，需要 --force 才能继续执行后续核验）
-mysql --default-character-set=utf8mb4 --force -u root -p studentms_b_test_20261220 < database/tests/20_negative_tests.sql
+mysql --default-character-set=utf8mb4 --force -u b_test -p studentms_b_test_20261220 < database/tests/20_negative_tests.sql
 
 # 7. 一致性核验
-mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < database/tests/30_consistency_checks.sql
+mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < database/tests/30_consistency_checks.sql
 ```
 
 说明：
@@ -82,7 +80,7 @@ mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < dat
 
 ## 6. 本轮预期结果（T01~T13、T20a、T21、T22）
 
-> **不是实测结果**；实际执行后才能填写 `RUN_RECORD.md` 并判定通过/失败。
+> 以下是预期值；**本批实际执行结果已写入 `RUN_RECORD.md`，这些用例已实际通过**（MySQL 8.0.46）。
 
 | 用例 | 预期 |
 |---|---|
@@ -118,8 +116,9 @@ mysql --default-character-set=utf8mb4 -u root -p studentms_b_test_20261220 < dat
 | `README.md` | 本说明 |
 | `RUN_RECORD.md` | 实际环境检查与执行记录（当前为阻塞状态） |
 
-## 8. 尚未执行/后续事项
+## 8. 已完成 / 后续事项
 
-- 本轮：T01~T13、T20a、T21、T22 均**未执行**（本机无 MySQL），无法给出真实通过/失败结论。
-- 后续：T14~T19、T20b、T23、T24a/T24b/T24c、T25 依赖 `sp_ChangeClassID`、外键 `ON UPDATE CASCADE`、事务归属确认，属于下一批数据库开发。
+- **本批已完成并实际通过**：T01~T13、T20a、T21、T22（MySQL 8.0.46，测试账号 `b_test`，测试库 `studentms_b_test_20261220`）。实际输出、错误码和日志见 `RUN_RECORD.md` 与 `logs/`。
+- **后续**：T14~T19、T20b、T23、T24a/T24b/T24c、T25 依赖 `sp_ChangeClassID`、外键 `ON UPDATE CASCADE`、事务归属确认，属于下一批数据库开发；当前未实现、未执行。
 - 接口与页面（A01~A16、P01~P14）属于后续阶段，不在本批范围。
+- root 密码设置是用户手动步骤，详见 `RUN_RECORD.md` 第 6 节；不影响测试账号的日常使用。

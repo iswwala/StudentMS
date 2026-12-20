@@ -17,10 +17,23 @@ DELIMITER $$
 
 CREATE PROCEDURE sp_b_test_reset_fixture()
 BEGIN
+    DECLARE v_TriggerCount INT DEFAULT 0;
+
     -- 安全护栏：只允许在本次约定的隔离测试库执行，避免误删业务库数据。
     IF DATABASE() IS NULL OR DATABASE() <> 'studentms_b_test_20261220' THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'B_TEST_DATABASE_MISMATCH';
+    END IF;
+
+    -- 触发器必须已存在；否则插入学生不会维护人数，夹具会“看起来成功但数据错误”。
+    SELECT COUNT(*) INTO v_TriggerCount
+    FROM information_schema.TRIGGERS
+    WHERE TRIGGER_SCHEMA = DATABASE()
+      AND TRIGGER_NAME IN ('trg_Student_Insert','trg_Student_Delete','trg_Student_Update');
+
+    IF v_TriggerCount <> 3 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_TRIGGERS_MISSING';
     END IF;
 
     -- 子表 -> 父表；删除学生会触发 trg_Student_Delete。
