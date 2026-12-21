@@ -5,13 +5,13 @@
 - 实际 fetch `origin` 后：
   - `origin/develop` = `788159ecfa10386757e3f741be4e6fcb8f9519f7`，包含 C 的 FastAPI 后端；
   - `origin/main` = `2f6ef9365886ca9b4e35299e6a0d5230d633d4dc`，是 PR#6 revert 后的状态，backend 为空；
-  - 本地 `main`/`develop` 未修改；未 merge、未 push。
+  - 本地 `main`/`develop` 未修改；后续已推送到个人 fork 并创建草稿 PR #7（未合并，见 `B集成交接清单.md`）。
 - C 已提供：`app/main.py`、`app/database.py`（engine / SessionLocal / get_db）、`app/response.py`、`app/exceptions.py`、`app/api/*`、`app/services/*`、`requirements.txt`、`docs/API_Documentation.md`。
 - C 的接口约定：统一 `/api` 前缀、`{code,message,data}` 包装、请求/响应字段小写蛇形；两个 B 接口的请求字段是 `old_class_id`、`new_class_id`，统计字段是 `club_id`、`club_name`、`student_count`。
 
 ## 2. B 当前分支实际改动
 
-为在同一分支验证，当前 `feature/b-db-objects` 引入了 C 的 backend 框架文件；没有执行 Git merge，也没有修改 C 的公共分支。相对 C 的 `origin/develop`：
+为在同一分支验证，当前 `feature/b-db-objects` 引入了 C 的 backend 框架文件；第三批当时没有执行 Git merge，也没有修改 C 的公共分支。后续为生成可评审草稿 PR，分支合并了远程 `develop` 作为基线，远程文件保全和当前差异见 `B集成交接清单.md` §3.1。相对 C 的 `origin/develop`：
 
 - 修改 `backend/app/api/classes.py`：只把 `/change-id` 路由的依赖从 `get_db` Session 改为 B 的 `get_procedure_connection`，仍调用 `class_service.change_class_id`。
 - 修改 `backend/app/services/class_service.py`：只替换 `change_class_id` 及私有辅助函数，使其调用 3 参数 OUT 版过程、管理 OUT/结果集/错误映射；班级 CRUD 函数未改。
@@ -19,7 +19,7 @@
 - `backend/app/api/clubs.py`、`club_service.py`：C 的 `GET /api/clubs/statistics` 已符合约定，**未改**，B 验证并保留。
 - 学生/系/学会路由与服务未接管。
 - 新增 `backend/tests/**`：真实路由/服务/MySQL 的 pytest、日志、运行说明。
-- 复制并更新 C 的 `backend/README.md`、`docs/API_Documentation.md`，补充 409 冲突约定和 B 分支 06 冲突说明。
+- 更新 C 的 `backend/README.md` 的 B 说明，记录 404/409/400 差异和 B 分支 06 冲突；公共 `docs/API_Documentation.md` 已恢复为官方 v1.0，B 没有保留对公共 API 文档的修改。
 - 未修改 C 的 `backend/app/main.py`；它已经通过 `classes.router` / `clubs.router` 挂载这两个接口。
 
 ## 3. C 需要合入的最小代码

@@ -7,7 +7,7 @@ $stateFile = Join-Path $stateDir "state.json"
 # Stop listeners on the two configured preview ports even if a launcher process
 # spawned a child Python/Node process, then clean the saved state.
 $portPids = @()
-$lines = & netstat.exe -ano 2>$null | Select-String -Pattern "LISTENING" | Select-String -Pattern ":8010\s|:5173\s"
+$lines = & netstat.exe -ano 2>$null | Select-String -Pattern "LISTENING" | Select-String -Pattern ":8000\s|:5173\s"
 foreach ($line in $lines) {
     $parts = ($line.Line -split "\s+") | Where-Object { $_ }
     if ($parts.Count -ge 5) { $portPids += [int]$parts[-1] }
@@ -32,4 +32,4 @@ foreach ($pidValue in $allPids) {
     }
 }
 Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
-Write-Output "Preview stop requested for configured ports 8010/5173."
+Write-Output "Preview stop requested for configured ports 8000/5173."

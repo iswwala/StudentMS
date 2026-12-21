@@ -12,5 +12,5 @@
 0	frontend/src/views/StudentView.vue
 0	frontend/vite.config.js
 16167	frontend/src/views/ClubStatistics.vue
-30225	frontend/src/views/ChangeClass.vue
-4109	frontend/src/api/advanced.js
+34808	frontend/src/views/ChangeClass.vue
+6605	frontend/src/api/advanced.js

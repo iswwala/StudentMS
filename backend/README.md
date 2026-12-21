@@ -90,7 +90,7 @@ backend/
 
 - 所有接口统一 `/api` 前缀，统一返回 `{code, message, data}`：
   - 成功：HTTP 200，`{"code": 200, "message": "success", "data": ...}`；
-  - 失败：HTTP 400 / 404 / 409 / 500，`{"code": 同一状态码, "message": "中文提示", "data": null}`。班号修改遇到并发死锁/锁等待返回 409，并明确提示“操作冲突，请刷新后重试”，不自动重试。
+  - 失败：HTTP 400 / 404 / 409 / 500，`{"code": 同一状态码, "message": "中文提示", "data": null}`。B 当前班号修改实现把旧班号不存在映射为 404、新班号冲突/并发死锁或锁等待映射为 409；公共 API 文档 v1.0 目前仍将旧班号不存在/新班号已存在列为 400，**该差异待 C 确认，B 未单方面改公共文档**。前端已兼容 400/404/409。
 - 列表接口统一支持 `page`、`page_size`（1~1000，默认 10）、`keyword`，返回 `data: {total, items}`。
 - 字段名统一小写加下划线（`student_id`、`dept_id`…），编号为字符串，人数类字段为数字。
 - 完整接口清单、请求体、响应示例、错误提示见 `docs/API_Documentation.md`。
@@ -108,7 +108,7 @@ backend/
 2. **删除学生 / 学会**：`Student_Club` 外键没有级联删除，删除学生或学会时后端在同一事务中先删除对应入会记录，再删除主记录。
 3. **修改班级所属系**：当班级里还有学生时禁止修改 `dept_id`（返回 400“该班级还有学生，不能修改所属系”），避免系人数失真。
 4. **学会人数统计**：`GET /api/clubs/statistics` 直接查询视图 `v_ClubStudentCount`（`LEFT JOIN` + `COUNT(sc.StudentID)`，没有学生的学会显示 0）。
-5. **班号修改**：`POST /api/classes/change-id` 使用 AUTOCOMMIT 连接调用 B 的 3 参数 `sp_ChangeClassID(IN 旧班号, IN 新班号, OUT 人数)`；过程自行负责事务，修改 `Class.ClassID` 后 `Student.ClassID` 由外键级联同步。B 接口服务清空 OUT、只在成功后于同一连接读取，并把过程错误映射为 400/404/409/500；不泄露原始 SQL，不自动重试。
+5. **班号修改**：`POST /api/classes/change-id` 使用 AUTOCOMMIT 连接调用 B 的 3 参数 `sp_ChangeClassID(IN 旧班号, IN 新班号, OUT 人数)`；过程自行负责事务，修改 `Class.ClassID` 后 `Student.ClassID` 由外键级联同步。B 接口服务清空 OUT、只在成功后于同一连接读取，并把过程错误映射为 400/404/409/500；不泄露原始 SQL，不自动重试。当前状态码差异见上一节，最终约定由 C 确认后同步公共文档。
 6. **系人数核验**：`POST /api/departments/check-count` 调用游标存储过程 `sp_CheckDepartmentCount`，返回被修正的系列表（无差异时为空数组）。
 7. **名称以字母开头**：请求体字段名全部与 `docs/API_Documentation.md` 一致，前端无需做字段转换。
 

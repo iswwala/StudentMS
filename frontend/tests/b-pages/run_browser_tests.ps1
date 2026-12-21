@@ -39,7 +39,7 @@ try {
     }
     $backendProcess = Start-Process -FilePath $python -ArgumentList @(
         "-m", "uvicorn", "app.main:app",
-        "--host", "127.0.0.1", "--port", "8010",
+        "--host", "127.0.0.1", "--port", "8000",
         "--env-file", "..\.env", "--log-level", "warning"
     ) -WorkingDirectory $backend -PassThru -RedirectStandardOutput $backendOut -RedirectStandardError $backendErr
     $frontendProcess = Start-Process -FilePath $node -ArgumentList @(
@@ -49,7 +49,7 @@ try {
         "--host", "127.0.0.1", "--port", "5173"
     ) -WorkingDirectory $here -PassThru -RedirectStandardOutput $frontendOut -RedirectStandardError $frontendErr
 
-    Wait-Url "http://127.0.0.1:8010/api/health"
+    Wait-Url "http://127.0.0.1:8000/api/health"
     Wait-Url "http://127.0.0.1:5173/"
 
     & $node (Join-Path $here "run_browser_tests.mjs")

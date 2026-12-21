@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '../../..')
 const PY = path.join(ROOT, 'backend', '.venv', 'Scripts', 'python.exe')
 const DB_HELPER = path.join(__dirname, 'db_helper.py')
 const WEB = process.env.B_WEB_BASE || 'http://127.0.0.1:5173'
-const API = process.env.B_API_BASE || 'http://127.0.0.1:8010'
+const API = process.env.B_API_BASE || 'http://127.0.0.1:8000'
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const SHOTS = path.join(__dirname, 'screenshots')
 const LOGS = path.join(__dirname, 'logs')
@@ -162,6 +162,16 @@ async function confirmChange(page) {
   await page.locator('[data-testid=confirm-submit]').click()
 }
 
+async function confirmChangeWithResponse(page) {
+  const responsePromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/classes/change-id') &&
+      response.request().method() === 'POST',
+  )
+  await confirmChange(page)
+  return responsePromise
+}
+
 async function waitChangeResult(page) {
   await page.locator('[data-testid=change-result]').waitFor({ state: 'visible' })
 }
@@ -221,6 +231,17 @@ function postCount(apiRequests) {
   ).length
 }
 
+function assertRequestUrls(apiRequests) {
+  assert.ok(apiRequests.length > 0, 'expected at least one API request')
+  for (const request of apiRequests) {
+    assert.ok(
+      request.url.startsWith(`${WEB}/api/`),
+      `unexpected API request URL (must be <web>/api/...): ${request.url}`,
+    )
+    assert.ok(!request.url.includes('/api/api/'), `duplicate /api prefix: ${request.url}`)
+  }
+}
+
 function deferred() {
   let resolve
   const promise = new Promise((done) => {
@@ -242,7 +263,7 @@ async function main() {
   })
   log(`Chrome executable: ${CHROME}`)
 
-  await scenarioWithMonitors('navigation-direct-reload', async ({ page }) => {
+  await scenarioWithMonitors('navigation-direct-reload', async ({ page, apiRequests }) => {
     await openStats(page)
     await waitStatsRows(page)
     await page.getByRole('link', { name: '班号修改' }).click()
@@ -255,7 +276,8 @@ async function main() {
     await waitStatsRows(page)
     await page.reload({ waitUntil: 'domcontentloaded' })
     await waitStatsRows(page)
-    return { title: await page.locator('.b-page__title').innerText() }
+    assertRequestUrls(apiRequests)
+    return { title: await page.locator('.b-page__title').innerText(), requestUrls: apiRequests.map((r) => r.url) }
   })
 
   await scenarioWithMonitors('statistics-normal-empty-club', async ({ page }) => {
@@ -307,6 +329,7 @@ async function main() {
     await openStats(page)
     await page.locator('[data-testid=stats-initial-error]').waitFor()
     assert.equal(await page.locator('[data-testid=stats-table]').count(), 0)
+    assert.equal(await page.locator('.el-message--error').count(), 0)
     await screenshot(page, 'stats-initial-error.png')
     await page.unroute('**/api/clubs/statistics', fail)
     await page.locator('[data-testid=stats-retry]').click()
@@ -423,17 +446,42 @@ async function main() {
     assert.ok(dialogText.includes('C01R'))
     await page.waitForTimeout(300)
     await screenshot(page, 'change-confirm-dialog.png')
-    await confirmChange(page)
+    await page.evaluate(() => {
+      window.__classIdEvents = []
+      window.addEventListener('studentms:class-id-changed', (event) => {
+        window.__classIdEvents.push(event.detail)
+      })
+    })
+    const successResponse = await confirmChangeWithResponse(page)
+    assert.equal(successResponse.status(), 200)
     await waitChangeResult(page)
     await waitFormEnabled(page)
+    await page.locator('[data-testid=change-student-list]').waitFor()
+    const studentRows = await page.locator('[data-testid=change-student-row]').allInnerTexts()
+    assert.equal(studentRows.length, 2)
+    assert.ok(studentRows.some((text) => text.includes('S01')))
+    assert.ok(studentRows.some((text) => text.includes('S02')))
+    const classIdEvents = await page.evaluate(() => window.__classIdEvents)
+    assert.deepEqual(classIdEvents[0], { old_class_id: 'C01', new_class_id: 'C01R' })
     const resultText = await page.locator('[data-testid=change-result]').innerText()
     assert.ok(resultText.includes('C01'))
     assert.ok(resultText.includes('C01R'))
     assert.ok(resultText.includes('2'))
+    assert.ok(resultText.includes('受影响学生'))
     assert.equal(await newClassInput(page).inputValue(), '')
     assert.ok((await page.locator('[data-testid=old-class-select]').innerText()).includes('C01R'))
     assert.ok((await page.locator('[data-testid=selected-class-card]').innerText()).includes('C01R'))
     assert.ok((await page.locator('[data-testid=selected-class-card]').innerText()).includes('2'))
+    assert.ok(
+      apiRequests.some(
+        (request) =>
+          request.method === 'GET' &&
+          request.url.startsWith(`${WEB}/api/students?`) &&
+          request.url.includes('class_id=C01R'),
+      ),
+      `expected refreshed student list request, got ${JSON.stringify(apiRequests)}`,
+    )
+    assertRequestUrls(apiRequests)
 
     const db = await checkDb()
     assert.equal(db.classes.C01R, 2)
@@ -450,7 +498,14 @@ async function main() {
     })
     assert.equal(postCount(apiRequests), 1)
     await screenshot(page, 'change-success.png')
-    return { resultText, db, postRequests: postCount(apiRequests) }
+    return {
+      resultText,
+      studentRows,
+      classIdEvents,
+      requestUrls: apiRequests.map((request) => request.url),
+      db,
+      postRequests: postCount(apiRequests),
+    }
   })
 
   await scenarioWithMonitors('change-double-click-and-request-guard', async ({ page, apiRequests }) => {
@@ -502,11 +557,14 @@ async function main() {
     await selectOldClass(page, 'C01')
     await fillNewClass(page, 'C02')
     await openConfirm(page)
-    await confirmChange(page)
+    const conflictResponse = await confirmChangeWithResponse(page)
+    assert.equal(conflictResponse.status(), 409)
     await waitChangeError(page)
     const text = await page.locator('[data-testid=change-error]').innerText()
     assert.ok(text.includes('新班号已存在'))
     assert.equal(await page.locator('[data-testid=change-result]').count(), 0)
+    // B 页面使用内联错误；silentError 必须阻止测试实例的全局 toast，避免重复提示。
+    assert.equal(await page.locator('.el-message--error').count(), 0)
     await screenshot(page, 'change-conflict.png')
     return { error: text }
   })
@@ -516,7 +574,8 @@ async function main() {
     await selectOldClass(page, 'C01')
     await fillNewClass(page, 'C01')
     await openConfirm(page)
-    await confirmChange(page)
+    const sameResponse = await confirmChangeWithResponse(page)
+    assert.equal(sameResponse.status(), 400)
     await waitChangeError(page)
     const text = await page.locator('[data-testid=change-error]').innerText()
     assert.ok(text.includes('新旧班号不能相同'))
@@ -529,7 +588,8 @@ async function main() {
     await selectOldClass(page, 'C04')
     await fillNewClass(page, 'C04R')
     await openConfirm(page)
-    await confirmChange(page)
+    const missingResponse = await confirmChangeWithResponse(page)
+    assert.equal(missingResponse.status(), 404)
     await waitChangeError(page)
     const text = await page.locator('[data-testid=change-error]').innerText()
     assert.ok(text.includes('班级不存在'))
@@ -537,6 +597,33 @@ async function main() {
     assert.equal(await page.locator('[data-testid=change-result]').count(), 0)
     await screenshot(page, 'change-old-missing.png')
     return { error: text }
+  })
+
+  await scenarioWithMonitors('change-old-class-missing-400-doc', async ({ page, apiRequests }) => {
+    // 公共 API 文档 v1.0 把“旧班号不存在”列为 400；B 当前实现为 404。
+    // 页面必须兼容公共 400（按 message 识别），不能只认 HTTP 404。
+    await openChange(page)
+    await selectOldClass(page, 'C01')
+    await fillNewClass(page, 'C01R')
+    await page.route('**/api/classes/change-id', async (route) => {
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 400, message: '旧班号不存在', data: null }),
+      })
+    })
+    await openConfirm(page)
+    const legacyResponse = await confirmChangeWithResponse(page)
+    assert.equal(legacyResponse.status(), 400)
+    await waitChangeError(page)
+    const text = await page.locator('[data-testid=change-error]').innerText()
+    assert.ok(text.includes('旧班号不存在'))
+    await page.locator('[data-testid=classes-stale]').waitFor()
+    assert.equal(await page.locator('[data-testid=change-result]').count(), 0)
+    assert.equal(await page.locator('.el-message--error').count(), 0)
+    await page.unroute('**/api/classes/change-id')
+    assertRequestUrls(apiRequests)
+    return { error: text, legacy400Compatible: true }
   })
 
   await scenarioWithMonitors('change-success-list-refresh-failure', async ({ page }) => {
@@ -557,7 +644,8 @@ async function main() {
     }
     await page.route(/\/api\/classes\?/, handler)
     await openConfirm(page)
-    await confirmChange(page)
+    const refreshFailureResponse = await confirmChangeWithResponse(page)
+    assert.equal(refreshFailureResponse.status(), 200)
     await waitChangeResult(page)
     await page.locator('[data-testid=classes-stale]').waitFor()
     assert.equal(await page.locator('[data-testid=change-error]').count(), 0)
@@ -576,6 +664,38 @@ async function main() {
     await waitFormEnabled(page)
     assert.ok((await page.locator('[data-testid=old-class-select]').innerText()).includes('C01R'))
     return { successKept: true, refreshRecovered: true }
+  })
+
+  await scenarioWithMonitors('change-student-list-refresh-failure', async ({ page }) => {
+    await openChange(page)
+    await selectOldClass(page, 'C01')
+    await fillNewClass(page, 'C01R')
+    let failStudents = true
+    const handler = async (route) => {
+      if (failStudents) {
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 500, message: '数据库操作失败，请稍后重试', data: null }),
+        })
+      } else {
+        await route.continue()
+      }
+    }
+    await page.route(/\/api\/students\?/, handler)
+    await openConfirm(page)
+    const response = await confirmChangeWithResponse(page)
+    assert.equal(response.status(), 200)
+    await waitChangeResult(page)
+    await page.locator('[data-testid=change-students-error]').waitFor()
+    assert.equal(await page.locator('[data-testid=change-error]').count(), 0)
+    assert.ok((await page.locator('[data-testid=change-result]').innerText()).includes('C01R'))
+    failStudents = false
+    await page.unroute(/\/api\/students\?/, handler)
+    await page.locator('[data-testid=change-students-retry]').click()
+    await page.locator('[data-testid=change-student-list]').waitFor()
+    assert.equal(await page.locator('[data-testid=change-student-row]').count(), 2)
+    return { successKept: true, studentRefreshRecovered: true }
   })
 
   await scenarioWithMonitors('change-timeout-uncertain-no-auto-retry', async ({ page, apiRequests }) => {
@@ -725,7 +845,20 @@ async function main() {
   }
   fs.writeFileSync(path.join(LOGS, 'browser_results.json'), JSON.stringify(summary, null, 2), 'utf8')
   fs.writeFileSync(path.join(LOGS, 'browser_test.log'), logLines.join('\n') + '\n', 'utf8')
+  const observedApiUrls = [
+    ...new Set(
+      results.flatMap((result) =>
+        (result.apiRequests || []).map((request) => `${request.method} ${request.url}`),
+      ),
+    ),
+  ].sort()
+  fs.writeFileSync(
+    path.join(LOGS, 'api_request_urls.txt'),
+    observedApiUrls.join('\n') + '\n',
+    'utf8',
+  )
   log(`Summary: ${summary.passed} passed, ${summary.failed} failed`)
+  log(`Observed API URLs: ${observedApiUrls.length}`)
   if (failed.length) {
     console.error('Failed scenarios:', failed.map((item) => item.name))
     process.exitCode = 1

@@ -245,7 +245,7 @@
             <span class="b-card__title">本次修改结果</span>
             <el-tag class="b-success-tag" size="small" effect="plain">成功</el-tag>
           </div>
-          <span class="b-card__sub">以下为本次提交的班号与系统返回人数</span>
+          <span class="b-card__sub">以下为本次提交的班号、系统返回人数与学生列表刷新结果</span>
         </div>
       </template>
 
@@ -267,6 +267,47 @@
         <div class="b-result__count">
           <span>修改后人数</span>
           <strong>{{ changeResult.studentCount }}<small>人</small></strong>
+        </div>
+      </div>
+
+      <div class="b-students" data-testid="change-students">
+        <div class="b-students__head">
+          <div>
+            <span class="b-students__title">受影响学生</span>
+            <span class="b-students__sub">已按新班号刷新学生列表</span>
+          </div>
+          <el-button
+            v-if="studentsError"
+            data-testid="change-students-retry"
+            class="b-secondary-btn"
+            size="small"
+            :loading="studentsLoading"
+            :disabled="studentsLoading"
+            @click="retryStudents"
+          >
+            重试刷新
+          </el-button>
+        </div>
+
+        <div v-if="studentsLoading" class="b-students__state" data-testid="change-students-loading">
+          正在刷新学生列表…
+        </div>
+        <div v-else-if="studentsError" class="b-students__state is-error" data-testid="change-students-error">
+          学生列表刷新失败：{{ studentsError }}
+        </div>
+        <div v-else-if="!students.length" class="b-students__state" data-testid="change-students-empty">
+          该班当前没有学生。
+        </div>
+        <div v-else class="b-student-list" data-testid="change-student-list">
+          <span
+            v-for="student in students"
+            :key="student.student_id"
+            class="b-student-chip"
+            data-testid="change-student-row"
+          >
+            <strong>{{ student.student_id }}</strong>
+            <span>{{ student.student_name }}</span>
+          </span>
         </div>
       </div>
     </el-card>
@@ -333,7 +374,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { changeClassId, getAllClasses } from '@/api/advanced'
+import { changeClassId, getAllClasses, getStudentsByClass } from '@/api/advanced'
 
 const classes = ref([])
 const classTotal = ref(0)
@@ -353,6 +394,10 @@ const submitting = ref(false)
 const changeResult = ref(null)
 const changeError = ref('')
 const changeUncertain = ref(false)
+
+const students = ref([])
+const studentsLoading = ref(false)
+const studentsError = ref('')
 
 // 成功改号后，等列表刷新成功才把旧班号选择更新为新班号。
 const pendingSelectOldClass = ref('')
@@ -389,6 +434,35 @@ function clearChangeFeedback() {
   changeResult.value = null
   changeError.value = ''
   changeUncertain.value = false
+  students.value = []
+  studentsError.value = ''
+}
+
+async function loadStudentsForResult(classId = changeResult.value?.newClassId) {
+  if (!classId) return false
+  if (studentsLoading.value) return false
+  studentsLoading.value = true
+  studentsError.value = ''
+  try {
+    const data = await getStudentsByClass(classId)
+    // 新一次操作开始会清空 changeResult；避免旧请求覆盖新界面。
+    if (changeResult.value?.newClassId !== classId) return false
+    students.value = data.items
+    return true
+  } catch (error) {
+    if (changeResult.value?.newClassId === classId) {
+      students.value = []
+      studentsError.value = error?.message || '请稍后重试'
+    }
+    return false
+  } finally {
+    studentsLoading.value = false
+  }
+}
+
+function retryStudents() {
+  if (studentsLoading.value) return
+  loadStudentsForResult()
 }
 
 function resetForm() {
@@ -474,6 +548,18 @@ function handleDialogClosed() {
   if (!submitting.value) pending.value = null
 }
 
+function isOldClassMissing(error) {
+  const status = Number(error?.status) || Number(error?.code)
+  const message = String(error?.message || '')
+  return status === 404 || /旧班号不存在|班级不存在/.test(message)
+}
+
+function isConcurrencyConflict(error) {
+  const status = Number(error?.status) || Number(error?.code)
+  const message = String(error?.message || '')
+  return status === 409 && /操作冲突|刷新后重试/.test(message)
+}
+
 async function confirmChange() {
   if (submitting.value || !pending.value) return
 
@@ -497,6 +583,9 @@ async function confirmChange() {
     oldClassId.value = ''
     pendingSelectOldClass.value = submitted.newClassId
     await loadClasses()
+    if (changeResult.value?.newClassId === submitted.newClassId) {
+      await loadStudentsForResult(submitted.newClassId)
+    }
   } catch (error) {
     confirmVisible.value = false
     pending.value = null
@@ -509,9 +598,14 @@ async function confirmChange() {
     } else {
       changeError.value = error?.message || '班号修改失败'
       changeUncertain.value = false
-      if (Number(error?.status) === 404 || Number(error?.code) === 404) {
+      if (isOldClassMissing(error)) {
+        // 兼容公共文档 v1.0 的 400“旧班号不存在”和 B 当前的 404。
         classesStale.value = true
         classesError.value = '旧班号已不存在，请刷新班级列表核对。'
+      } else if (isConcurrencyConflict(error)) {
+        // 并发冲突由服务端回滚；不自动重试，提示刷新后再提交。
+        classesStale.value = true
+        classesError.value = '操作发生冲突，班级列表可能已变化，请刷新核对后再操作。'
       }
     }
   } finally {
@@ -1054,6 +1148,72 @@ onMounted(loadClasses)
   color: #7b88a7;
   font-size: 12px;
   font-weight: 500;
+}
+
+.b-students {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(83, 108, 168, 0.12);
+}
+
+.b-students__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.b-students__title {
+  color: #33415f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.b-students__sub {
+  margin-left: 8px;
+  color: #7b88a7;
+  font-size: 11px;
+}
+
+.b-students__state {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #f6f8fd;
+  color: #7b88a7;
+  font-size: 12px;
+}
+
+.b-students__state.is-error {
+  border: 1px solid rgba(239, 68, 68, 0.18);
+  background: #fff6f6;
+  color: #b42318;
+}
+
+.b-student-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.b-student-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid rgba(80, 108, 172, 0.14);
+  border-radius: 999px;
+  background: #f7f9ff;
+  color: #52638a;
+  font-size: 12px;
+}
+
+.b-student-chip strong {
+  color: #243867;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .b-confirm__lead {

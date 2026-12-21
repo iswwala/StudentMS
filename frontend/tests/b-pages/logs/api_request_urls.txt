@@ -1,0 +1,4 @@
+GET http://127.0.0.1:5173/api/classes?page=1&page_size=1000
+GET http://127.0.0.1:5173/api/clubs/statistics
+GET http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000
+POST http://127.0.0.1:5173/api/classes/change-id

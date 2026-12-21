@@ -1,8 +1,8 @@
-# B 测试对应关系（28 项接口测试 + 19 个浏览器场景 → A01~A16 / P01~P14）
+# B 测试对应关系（28 项接口测试 + 21 个浏览器场景 → A01~A16 / P01~P14）
 
 > 状态说明：**已执行**＝有实际测试和证据；**部分覆盖**＝有相关测试，但计划条目中的部分子项未执行/与最新要求有差异；**等待公共集成**＝依赖 C 公共前端/后端或 A 的公共表结构；**本轮不适用**＝B 本轮没有对应变更或不属于 B 范围。
 >
-> 测试通过不等于完整矩阵通过：28 项接口测试和 19 个浏览器场景是 B 在独立测试条件下实际执行的集合；A01~A16、P01~P14 是原计划矩阵，包含 C 的公共 CRUD、公共前端布局/路由、部门核验、完整系统联调等本轮未集成的内容。19 个浏览器场景＝原有 18 个场景 + 本次补测的加载/刷新状态场景。
+> 测试通过不等于完整矩阵通过：28 项接口测试和 21 个浏览器场景是 B 在独立测试条件下实际执行的集合；A01~A16、P01~P14 是原计划矩阵，包含 C 的公共 CRUD、公共前端布局/路由、部门核验、完整系统联调等本轮未集成的内容。21 个浏览器场景＝原有 18 个场景 + 加载/刷新状态 + 公共 400 旧班号兼容 + 学生列表刷新失败。
 
 ## 1. A01~A16 汇总
 
@@ -13,8 +13,8 @@
 | A03 统计加载失败 | 已执行 | `test_statistics_database_error`；同上 | 视图缺失时 500、统一包装、无 SQL 泄露；另 `test_statistics_no_clubs` 覆盖无学会 |
 | A04 改号成功-非空班 | 已执行 | `test_change_nonempty_class`；同上；db 快照 `backend/tests/logs/test_db_state.txt` | 200、student_count=2、S01/S02 跟随、D01=3、K01=2 |
 | A05 改号成功-空班 | 已执行 | `test_change_empty_class`；同上 | OUT=0 |
-| A06 旧班号不存在 | 已执行 | `test_change_old_missing`；同上 | 404、无变化 |
-| A07 新班号冲突 | 已执行 | `test_change_new_conflict`；同上 | 409 |
+| A06 旧班号不存在 | 已执行 | `test_change_old_missing`；同上；`change-old-class-missing`、`change-old-class-missing-400-doc` | B 当前 404、无变化；官方 v1.0 写 400，页面已通过 message 兼容 400；C 需确认最终状态码 |
+| A07 新班号冲突 | 已执行 | `test_change_new_conflict`；同上；`change-new-exists` | B 当前 409；官方 v1.0 写 400；推荐 B 方案，待 C 确认；页面两种都会展示 message |
 | A08 旧新相同 | 已执行 | `test_change_same_and_case_equivalent`；同上 | 400；额外覆盖 C01→c01 大小写等价 |
 | A09 空/空白/过长 | 部分覆盖 | `test_change_validation_errors[payload5/6/7]`；`test_direct_service_overlong_values_map_explicitly`；同上 | 纯空白、21、65 已测；**空字符串未单独用例**；21/64/65 直接服务错误也覆盖 |
 | A10 缺字段/类型错误 | 已执行 | `test_change_validation_errors[payload0~4]`、`test_change_missing_body`；同上 | 400；缺字段、null、数组；计划中的 422 未出现，C 统一为 400 |
@@ -74,47 +74,50 @@
 | P06 班级列表加载 | 已执行 | `loading-and-refresh-states`、`change-class-list-and-search`、`change-class-list-failure-retry` | 加载态断言通过；下拉项现显示 `ClassID · 专业 · 年份 · 当前 N 人`；搜索和失败重试通过 |
 | P07 新班号校验 | 已执行（按最新约定） | `change-validation-empty-and-overlong`、`change-new-exists`、`change-same-id` | 空字符串、纯空白、21 字符前端拒绝且不请求；相同/已存在按**最新要求**发给数据库并得到 400/409（原计划“同/已存在不发送请求”已调整为数据库最终判定） |
 | P08 二次确认 | 已执行 | `change-confirm-cancel`、`change-confirm-dialog.png` | 确认框显示旧/新班号与当前人数；取消不请求、确认才请求；旧/新值取自本次提交 |
-| P09 成功结果/刷新 | 已执行 | `change-success-form-update-db-check`、`change-success.png`、`db_base_after_tests.json` | 结果面板旧/新/人数；列表刷新；表单更新；DB 核验 |
+| P09 成功结果/刷新 | 已执行 | `change-success-form-update-db-check`、`change-success.png`、`db_base_after_tests.json` | 结果面板旧/新/人数；班级列表刷新；**受影响学生列表刷新**（S01/S02）；表单更新；DB 核验；改号事件派发 |
 | P10 防重复点击 | 已执行 | `change-double-click-and-request-guard` | 提交/确认双击只产生 1 次 POST |
-| P11a 业务错误映射 | 部分覆盖 | `change-new-exists`、`change-same-id`、`change-old-class-missing` | 400/404/409 已覆盖；422 未出现（C 用 400）；404 后页面将列表标为需刷新、表单暂禁用（输入仍保留），与“始终可编辑”有差异 |
+| P11a 业务错误映射 | 部分覆盖 | `change-new-exists`、`change-same-id`、`change-old-class-missing`、`change-old-class-missing-400-doc` | 400/404/409 已覆盖；官方 v1.0 的 400 旧班号路径通过 route 注入验证，页面同样标记列表需刷新；422 未出现（C 用 400）；404/400 后表单暂禁用（输入仍保留），与“始终可编辑”有差异 |
 | P11b 500/超时/断连 | 已执行 | `change-timeout-uncertain-no-auto-retry`、`change-success-list-refresh-failure` | 超时提示“结果尚未确认，请刷新核对”，不自动重试；成功但刷新失败单独提示 |
 | P12 成功后再用旧号 | 部分覆盖 | `change-old-class-missing`；API `test_change_duplicate_requests` | 旧号不存在的页面路径已覆盖；**“成功后立即用旧号提交”的 UI 路径未单独执行**（API 覆盖后端 404） |
 | P13 公共导航/刷新 | 部分覆盖 | `navigation-direct-reload`、`narrow-viewport-usable` | 独立测试入口的导航/直接访问/刷新通过；**C 公共布局/router/menu 尚不存在**，不能算公共导航集成 |
 | P14 完整系统联调 | 等待公共集成 | B 数据库测试 T13/T20a 覆盖部分删除/关联行为；本轮无 C CRUD/Student_Club 前端路径 | 依赖 C 的学生管理、入会关联维护、公共前端与完整系统；未执行 |
 
-## 4. 19 个浏览器场景逐项对应
+## 4. 21 个浏览器场景逐项对应
 
-证据总说明：19 个场景均在 `frontend/tests/b-pages/logs/browser_results.json`（19 passed、pageErrors=0）中记录；逐场景输出 `browser_test.txt`，截图在 `screenshots/`。
+证据总说明：21 个场景均在 `frontend/tests/b-pages/logs/browser_results.json`（21 passed、pageErrors=0）中记录；逐场景输出 `browser_test.txt`，实际请求 URL 在 `api_request_urls.txt`，截图在 `screenshots/`。
 
 | # | 场景 | 对应 P | 状态/说明 |
 |---:|---|---|---|
-| 1 | `navigation-direct-reload` | P13 | 部分覆盖；测试入口导航/直接访问/刷新，无 C 公共布局 |
+| 1 | `navigation-direct-reload` | P13 | 部分覆盖；测试入口导航/直接访问/刷新，无 C 公共布局；断言全部请求为 `<web>/api/...` 且无 `/api/api` |
 | 2 | `statistics-normal-empty-club` | P02、P03 | 已执行；显示概览 3/1/3、K03=0 |
 | 3 | `statistics-refresh-failure-keeps-old-data` | P04、P05 | 已执行；刷新失败保留旧数据并标记 |
-| 4 | `statistics-initial-failure-retry` | P05 | 已执行；route 500 |
+| 4 | `statistics-initial-failure-retry` | P05 | 已执行；route 500；无重复全局 toast |
 | 5 | `statistics-no-clubs` | 额外（无学会） | 已执行；真实删除全部学会后 `[]`，恢复后重试成功 |
 | 6 | `change-class-list-and-search` | P06 | 已执行；加载/搜索；选项显示当前人数 |
 | 7 | `change-class-list-failure-retry` | P06 | 已执行；失败提示/重试 |
 | 8 | `change-validation-empty-and-overlong` | P07 | 已执行；空串/空白/21 字符前端校验；同号/已存在由后续场景和数据库拒绝 |
 | 9 | `change-confirm-cancel` | P08 | 已执行；旧/新/当前人数；取消不请求；确认才请求 |
-| 10 | `change-success-form-update-db-check` | P09 | 已执行；结果/列表/表单/MySQL 核验 |
+| 10 | `change-success-form-update-db-check` | P09 | 已执行；HTTP 200；结果/班级+学生列表刷新/表单/MySQL 核验；事件派发 |
 | 11 | `change-double-click-and-request-guard` | P10 | 已执行；1 次 POST |
 | 12 | `change-new-operation-does-not-reuse-result` | 额外（新操作不沿用旧结果） | 已执行 |
-| 13 | `change-new-exists` | P11a、P07 | 已执行（最新约定下由数据库判断 409） |
-| 14 | `change-same-id` | P11a、P07 | 已执行（最新约定下由数据库判断 400） |
-| 15 | `change-old-class-missing` | P11a、P12 | 部分覆盖；404 页面提示 + 列表标为需刷新；不是“成功后立即旧号提交” |
-| 16 | `change-success-list-refresh-failure` | P09、P11b | 已执行；成功结果保留、列表刷新失败单独提示 |
-| 17 | `change-timeout-uncertain-no-auto-retry` | P11b | 已执行；route abort timedout，仅 1 次 POST |
-| 18 | `loading-and-refresh-states` | P01、P04、P06 | 本次补测；统计初始加载/概览隐藏、刷新禁用、班级列表加载禁用 |
-| 19 | `narrow-viewport-usable` | P13、额外（窄窗口） | 部分覆盖；600x900 无横向溢出；非 C 布局 |
+| 13 | `change-new-exists` | P11a、P07 | 已执行；真实接口 HTTP 409；无重复 toast |
+| 14 | `change-same-id` | P11a、P07 | 已执行；真实接口 HTTP 400 |
+| 15 | `change-old-class-missing` | P11a、P12 | 部分覆盖；真实接口 HTTP 404；页面提示 + 列表标为需刷新 |
+| 16 | `change-old-class-missing-400-doc` | P11a、P12 | 本次补测；按官方 v1.0 注入 400“旧班号不存在”，页面同样标记需刷新 |
+| 17 | `change-success-list-refresh-failure` | P09、P11b | 已执行；HTTP 200 成功结果保留、班级列表刷新失败单独提示 |
+| 18 | `change-student-list-refresh-failure` | P09、P11b | 本次补测；学生列表刷新失败单独提示，成功结果保留，重试恢复 |
+| 19 | `change-timeout-uncertain-no-auto-retry` | P11b | 已执行；route abort timedout，仅 1 次 POST |
+| 20 | `loading-and-refresh-states` | P01、P04、P06 | 已执行；统计初始加载/概览隐藏、刷新禁用、班级列表加载禁用 |
+| 21 | `narrow-viewport-usable` | P13、额外（窄窗口） | 部分覆盖；600x900 无横向溢出；非 C 布局 |
 
 ## 5. 为什么“已有测试通过，但完整矩阵尚未执行”
 
 1. **28 项接口测试**覆盖 A01~A12/A15 的 B 接口路径，但没有执行 A13 反向路由对照、A14 专门 SQL 注入、A16 路由清单断言；也没有验证 C 的四个基础 CRUD、部门核验和 C 游标过程。
-2. **19 个浏览器场景**验证的是 B 独立测试入口（自带测试布局/路由/测试 Axios 实例），不是 C 的公共布局、导航、路由与 `@/api/index`。P13、P14 因此不能算完成。
+2. **21 个浏览器场景**验证的是 B 独立测试入口（自带测试布局/路由/测试 Axios 实例），不是 C 的公共布局、导航、路由与 `@/api/index`。P13、P14 因此不能算完成。
 3. **仍有计划条目未完全覆盖**：P11a 的 404 后表单暂禁用、P12 的“成功后立即旧号提交”UI 路径、P13 的 C 公共布局/导航、P14 的完整系统联调；这些属于未集成的公共条件或页面细节，不是接口数据失败。
 4. **本次已补测的小缺口**：P01/P04/P06 的加载态、P06 下拉项当前人数、P07 空字符串、P08 确认框当前人数，已通过新增断言/场景验证；此前映射中的相应“部分覆盖”已更新。
 5. **部分计划预期已被最新要求更新**：A04~A12 的字段名计划用 `OldClassID`/`NewClassID`，实际 C API 文档用 `old_class_id`/`new_class_id`；P07 原写“同号/已存在不发送请求”，最新要求由数据库判断大小写/等价/冲突，因此页面会发送并以 400/409 返回。测试按最新要求执行。
 6. **公共集成本身尚未发生**：C 公共前端全部为空；C 公共分支未合并 B 改动；公共 06 与 B 06 冲突；外键变更未获 A/C 批准；完整系统联调自然未执行。
+7. **本轮按官方前端对接文档完成的适配**：所有 B 请求统一 `/api` 前缀、测试实例 baseURL 为空、代理/后端 8000；页面兼容公共 400 旧班号；成功改号刷新学生列表；`silentError` 避免与全局 toast 重复。详见 `B集成交接清单.md` §3.1 与 `browser_results.json`、`api_request_urls.txt`。
 
 > 本轮实际补测了受视觉/交互改动影响的前端加载态与新增显示字段；未新增后端功能代码，也未重复跑全部数据库/接口测试。以上未覆盖项已明确标为部分覆盖/等待公共集成/本轮不适用，供 D 在公共集成后复核。

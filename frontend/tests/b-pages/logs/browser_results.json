@@ -1,15 +1,22 @@
 {
   "web": "http://127.0.0.1:5173",
-  "api": "http://127.0.0.1:8010",
+  "api": "http://127.0.0.1:8000",
   "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "passed": 19,
+  "passed": 21,
   "failed": 0,
   "results": [
     {
       "name": "navigation-direct-reload",
       "passed": true,
       "extra": {
-        "title": "学会人数统计"
+        "title": "学会人数统计",
+        "requestUrls": [
+          "http://127.0.0.1:5173/api/clubs/statistics",
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/clubs/statistics",
+          "http://127.0.0.1:5173/api/clubs/statistics"
+        ]
       },
       "consoleErrors": [],
       "pageErrors": [],
@@ -216,7 +223,23 @@
       "name": "change-success-form-update-db-check",
       "passed": true,
       "extra": {
-        "resultText": "本次修改结果\n成功\n以下为本次提交的班号与系统返回人数\n改号成功\nC01\n→\nC01R\n\n学生仍属于同一个班，班级和系人数保持不变。\n\n修改后人数\n2人",
+        "resultText": "本次修改结果\n成功\n以下为本次提交的班号、系统返回人数与学生列表刷新结果\n改号成功\nC01\n→\nC01R\n\n学生仍属于同一个班，班级和系人数保持不变。\n\n修改后人数\n2人\n受影响学生已按新班号刷新学生列表\nS01\n学生一\nS02\n学生二",
+        "studentRows": [
+          "S01\n学生一",
+          "S02\n学生二"
+        ],
+        "classIdEvents": [
+          {
+            "old_class_id": "C01",
+            "new_class_id": "C01R"
+          }
+        ],
+        "requestUrls": [
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/classes/change-id",
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        ],
         "db": {
           "database": "studentms_b_test_20261220",
           "classes": {
@@ -292,6 +315,10 @@
         {
           "method": "GET",
           "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
         }
       ]
     },
@@ -316,6 +343,10 @@
         {
           "method": "GET",
           "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
         }
       ]
     },
@@ -340,6 +371,10 @@
         {
           "method": "GET",
           "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
         }
       ]
     },
@@ -410,6 +445,29 @@
       ]
     },
     {
+      "name": "change-old-class-missing-400-doc",
+      "passed": true,
+      "extra": {
+        "error": "班号修改失败\n\n旧班号不存在",
+        "legacy400Compatible": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
       "name": "change-success-list-refresh-failure",
       "passed": true,
       "extra": {
@@ -436,7 +494,46 @@
         },
         {
           "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
           "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-student-list-refresh-failure",
+      "passed": true,
+      "extra": {
+        "successKept": true,
+        "studentRefreshRecovered": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
         }
       ]
     },

@@ -35,7 +35,7 @@ if (Test-Path $stateFile) {
         foreach ($pidValue in @($old.backendPid, $old.frontendPid)) {
             if ($pidValue -and (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { $alive += $pidValue }
         }
-        if ($alive.Count -ge 2 -and (Test-Url "http://127.0.0.1:8010/api/health") -and (Test-Url "http://127.0.0.1:5173/")) {
+        if ($alive.Count -ge 2 -and (Test-Url "http://127.0.0.1:8000/api/health") -and (Test-Url "http://127.0.0.1:5173/")) {
             Write-Output "B independent preview is already running."
             Write-Output "Statistics: http://127.0.0.1:5173/clubs/statistics"
             Write-Output "ChangeClass: http://127.0.0.1:5173/classes/change-id"
@@ -61,7 +61,7 @@ $frontendProcess = $null
 try {
     $backendProcess = Start-Process -FilePath $python -ArgumentList @(
         "-m", "uvicorn", "app.main:app",
-        "--host", "127.0.0.1", "--port", "8010",
+        "--host", "127.0.0.1", "--port", "8000",
         "--env-file", "..\.env", "--log-level", "warning"
     ) -WorkingDirectory $backend -PassThru -RedirectStandardOutput $backendOut -RedirectStandardError $backendErr
     $frontendProcess = Start-Process -FilePath $node -ArgumentList @(
@@ -73,19 +73,19 @@ try {
 
     $deadline = (Get-Date).AddSeconds(45)
     while ((Get-Date) -lt $deadline) {
-        if ((Test-Url "http://127.0.0.1:8010/api/health") -and (Test-Url "http://127.0.0.1:5173/")) { break }
+        if ((Test-Url "http://127.0.0.1:8000/api/health") -and (Test-Url "http://127.0.0.1:5173/")) { break }
         Start-Sleep -Milliseconds 500
     }
-    if (-not (Test-Url "http://127.0.0.1:8010/api/health")) { throw "Backend did not become ready; see $backendErr" }
+    if (-not (Test-Url "http://127.0.0.1:8000/api/health")) { throw "Backend did not become ready; see $backendErr" }
     if (-not (Test-Url "http://127.0.0.1:5173/")) { throw "Frontend preview did not become ready; see $frontendErr" }
 
     $state = [pscustomobject]@{
         marker = "B independent demo (not C public frontend)"
         backendPid = $backendProcess.Id
         frontendPid = $frontendProcess.Id
-        backendListenerPid = (Get-ListenerPid "8010")
+        backendListenerPid = (Get-ListenerPid "8000")
         frontendListenerPid = (Get-ListenerPid "5173")
-        backendUrl = "http://127.0.0.1:8010"
+        backendUrl = "http://127.0.0.1:8000"
         webUrl = "http://127.0.0.1:5173"
         statisticsUrl = "http://127.0.0.1:5173/clubs/statistics"
         changeClassUrl = "http://127.0.0.1:5173/classes/change-id"
@@ -96,7 +96,7 @@ try {
     Write-Output "Marker: B independent demo (not C public frontend)"
     Write-Output "Statistics: http://127.0.0.1:5173/clubs/statistics"
     Write-Output "ChangeClass: http://127.0.0.1:5173/classes/change-id"
-    Write-Output "Backend health: http://127.0.0.1:8010/api/health"
+    Write-Output "Backend health: http://127.0.0.1:8000/api/health"
     Write-Output "State: $stateFile"
 } catch {
     if ($frontendProcess) { Stop-Process -Id $frontendProcess.Id -Force -ErrorAction SilentlyContinue }
