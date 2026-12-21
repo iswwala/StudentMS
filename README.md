@@ -42,6 +42,8 @@
 
 ## 3. 项目目录
 
+暂定的，可以根据自己任务需要修改。
+
 ```text
 StudentManagementSystem/
 ├── README.md

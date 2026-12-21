@@ -1,20 +1,18 @@
 -- ============================================================
--- B 成员：学会人数统计视图
--- 依据：协作方案 §4.1；README §4；main 56eb860 的 database/er/StudentMS.sql
--- 说明：
---   1. 以 Club 为主表 LEFT JOIN Student_Club，保留没有成员的学会。
---   2. 使用 COUNT(sc.StudentID)，不能用 COUNT(*)（空学会会被算成 1）。
---   3. 视图列：ClubID、ClubName、StudentCount。
--- 注意：本文件已在 MySQL 8.0.46 的隔离测试库
---       studentms_b_test_20261220 中实际执行并通过；结果见 database/tests/RUN_RECORD.md。
+-- 04_create_views.sql
+-- 学会人数统计视图 v_ClubStudentCount
+-- 执行前请先选中 student_management 数据库
 -- ============================================================
 
+-- 以 Club 为主表 LEFT JOIN Student_Club：
+--   - 没有学生的学会也必须显示，人数为 0，不能消失；
+--   - 人数用 COUNT(sc.StudentID)，避免空学会被 COUNT(*) 统计成 1；
+--   - 后端统计接口 GET /api/clubs/statistics 直接查询本视图，不在代码中自行计算人数。
 CREATE OR REPLACE VIEW v_ClubStudentCount AS
 SELECT
-    c.ClubID,
-    c.ClubName,
+    c.ClubID   AS ClubID,
+    c.ClubName AS ClubName,
     COUNT(sc.StudentID) AS StudentCount
-FROM Club AS c
-LEFT JOIN Student_Club AS sc
-    ON sc.ClubID = c.ClubID
+FROM Club c
+LEFT JOIN Student_Club sc ON sc.ClubID = c.ClubID
 GROUP BY c.ClubID, c.ClubName;
