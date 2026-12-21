@@ -1,0 +1,118 @@
+# B 测试对应关系（28 项接口测试 + 18 个浏览器场景 → A01~A16 / P01~P14）
+
+> 状态说明：**已执行**＝有实际测试和证据；**部分覆盖**＝有相关测试，但计划条目中的部分子项未执行/与最新要求有差异；**等待公共集成**＝依赖 C 公共前端/后端或 A 的公共表结构；**本轮不适用**＝B 本轮没有对应变更或不属于 B 范围。
+>
+> 测试通过不等于完整矩阵通过：28 项接口测试和 18 个浏览器场景是 B 在独立测试条件下实际执行的集合；A01~A16、P01~P14 是原计划矩阵，包含 C 的公共 CRUD、公共前端布局/路由、部门核验、完整系统联调等本轮未集成的内容。
+
+## 1. A01~A16 汇总
+
+| 项 | 状态 | 对应测试/证据 | 说明 |
+|---|---|---|---|
+| A01 统计成功 | 已执行 | `test_statistics_normal_and_empty_club`；`backend/tests/logs/pytest_final.txt` | K01=2、K02=1、K03=0，按 ClubID；证据真实 MySQL |
+| A02 空学会显示 | 已执行 | 同上 | K03 保留且为数字 0 |
+| A03 统计加载失败 | 已执行 | `test_statistics_database_error`；同上 | 视图缺失时 500、统一包装、无 SQL 泄露；另 `test_statistics_no_clubs` 覆盖无学会 |
+| A04 改号成功-非空班 | 已执行 | `test_change_nonempty_class`；同上；db 快照 `backend/tests/logs/test_db_state.txt` | 200、student_count=2、S01/S02 跟随、D01=3、K01=2 |
+| A05 改号成功-空班 | 已执行 | `test_change_empty_class`；同上 | OUT=0 |
+| A06 旧班号不存在 | 已执行 | `test_change_old_missing`；同上 | 404、无变化 |
+| A07 新班号冲突 | 已执行 | `test_change_new_conflict`；同上 | 409 |
+| A08 旧新相同 | 已执行 | `test_change_same_and_case_equivalent`；同上 | 400；额外覆盖 C01→c01 大小写等价 |
+| A09 空/空白/过长 | 部分覆盖 | `test_change_validation_errors[payload5/6/7]`；`test_direct_service_overlong_values_map_explicitly`；同上 | 纯空白、21、65 已测；**空字符串未单独用例**；21/64/65 直接服务错误也覆盖 |
+| A10 缺字段/类型错误 | 已执行 | `test_change_validation_errors[payload0~4]`、`test_change_missing_body`；同上 | 400；缺字段、null、数组；计划中的 422 未出现，C 统一为 400 |
+| A11 重复提交 | 已执行 | `test_change_duplicate_requests`；同上 | 第一次 200、第二次 404、数据只改一次 |
+| A12 过程失败/回滚 | 已执行 | `test_procedure_failure_rolls_back_and_does_not_leak`；同上 | 测试库触发器制造失败；C01 保留、C01X 不存在、无 SQL 泄露 |
+| A13 静态路径优先级 | 部分覆盖 | `test_statistics_static_route_not_captured`；同上 | 真实 C main 中 `/statistics` 正确命中；**故意反向注册的对照测试未执行** |
+| A14 SQL 注入/参数绑定 | 部分覆盖 | 无专门注入用例；代码审查见 `backend/app/services/class_service.py` | 使用 SQLAlchemy 绑定参数；没有专门注入测试，不能声称已执行 A14 |
+| A15 CALL 结果集/OUT/连接复用 | 已执行 | `test_failed_call_does_not_use_old_out_value`、`test_same_connection_continues_after_call`、`test_pool_reuse_resets_transaction_and_isolation`、`test_consecutive_different_requests`；同上 | OUT 清空/同连接读取、结果集关闭、连续调用、连接池复用/隔离级别恢复 |
+| A16 无触发器手动接口 | 本轮不适用 | 代码未新增 `/api/.../trigger` 路由；未单独做路由清单断言 | B 本轮没有新增触发器手动接口；公共路由清单检查留待完整集成 |
+
+> A 矩阵执行字段说明：原计划的 A04~A12 使用 `OldClassID`/`NewClassID`；当前 C 的 API 文档与实际实现使用 `old_class_id`/`new_class_id`。B 按 C 的实际约定测试，未使用计划中的大写字段。
+
+## 2. 28 项接口测试逐项对应
+
+证据总说明：下表 28 项均在真实 MySQL 8.0.46 测试库、C 的真实 `app.main` 上执行，完整输出为 `backend/tests/logs/pytest_final.txt`（28 passed）；最终测试库状态为 `backend/tests/logs/test_db_state.txt`。
+
+| # | 测试 | 对应 A | 状态/说明 |
+|---:|---|---|---|
+| 1 | `test_statistics_normal_and_empty_club` | A01、A02 | 已执行 |
+| 2 | `test_statistics_no_clubs` | 额外（无学会） | 已执行；补充 A01/A02 的空数据边界 |
+| 3 | `test_statistics_database_error` | A03 | 已执行 |
+| 4 | `test_statistics_static_route_not_captured` | A13 | 部分覆盖（只验证正确路由顺序） |
+| 5 | `test_change_nonempty_class` | A04 | 已执行 |
+| 6 | `test_change_empty_class` | A05 | 已执行 |
+| 7 | `test_change_old_missing` | A06 | 已执行 |
+| 8 | `test_change_new_conflict` | A07 | 已执行 |
+| 9 | `test_change_same_and_case_equivalent` | A08 | 已执行；额外 C01→c01 |
+| 10 | `test_change_duplicate_requests` | A11 | 已执行 |
+| 11 | `test_change_case_and_leading_trailing_spaces` | 额外（大小写/空格） | 已执行；对应最新数据库排序规则要求 |
+| 12 | `test_consecutive_different_requests` | 额外（连续调用） | 已执行；A15 相关 |
+| 13 | `test_change_validation_errors[payload0]` | A10 | 已执行（缺字段） |
+| 14 | `test_change_validation_errors[payload1]` | A10 | 已执行（缺 new） |
+| 15 | `test_change_validation_errors[payload2]` | A10 | 已执行（缺 old） |
+| 16 | `test_change_validation_errors[payload3]` | A10 | 已执行（NULL） |
+| 17 | `test_change_validation_errors[payload4]` | A10 | 已执行（错误类型数组） |
+| 18 | `test_change_validation_errors[payload5]` | A09 | 已执行（纯空白） |
+| 19 | `test_change_validation_errors[payload6]` | A09 | 已执行（21 字符） |
+| 20 | `test_change_validation_errors[payload7]` | A09 | 已执行（65 字符 API 校验） |
+| 21 | `test_change_missing_body` | A10 | 已执行 |
+| 22 | `test_procedure_failure_rolls_back_and_does_not_leak` | A12 | 已执行 |
+| 23 | `test_deadlock_maps_to_conflict_without_auto_retry[1213...]` | 额外（并发冲突） | 已执行；A12/A15 相关 |
+| 24 | `test_deadlock_maps_to_conflict_without_auto_retry[1205...]` | 额外（并发冲突） | 已执行；A12/A15 相关 |
+| 25 | `test_failed_call_does_not_use_old_out_value` | A15 | 已执行 |
+| 26 | `test_direct_service_overlong_values_map_explicitly` | A09、A15 | 已执行；21/65 直接服务 |
+| 27 | `test_same_connection_continues_after_call` | A15 | 已执行 |
+| 28 | `test_pool_reuse_resets_transaction_and_isolation` | A15 | 已执行 |
+
+## 3. P01~P14 汇总
+
+| 项 | 状态 | 对应场景/证据 | 说明 |
+|---|---|---|---|
+| P01 学会统计加载 | 部分覆盖 | `statistics-normal-empty-club` 等；`browser_results.json` | 页面有 `v-loading`，但测试未单独断言初始加载态 |
+| P02 统计成功 | 已执行 | `statistics-normal-empty-club`；`screenshots/stats-normal.png` | 3 行、K01=2、K02=1、K03=0 |
+| P03 空学会 | 已执行 | 同上；`screenshots/stats-normal.png` | K03 为数字 0 |
+| P04 刷新 | 部分覆盖 | `statistics-no-clubs`、`statistics-refresh-failure-keeps-old-data` | 刷新成功/失败均调用；**刷新期间按钮禁用未单独断言** |
+| P05 统计失败/重试 | 已执行 | `statistics-initial-failure-retry`、`statistics-refresh-failure-keeps-old-data` | route 注入 500；失败提示/重试；旧数据保留并标记 |
+| P06 班级列表加载 | 部分覆盖 | `change-class-list-and-search`、`change-class-list-failure-retry`、`screenshots/change-narrow.png` | 列表/搜索/失败重试通过；**下拉项未显示 student_count**，加载态未单独断言 |
+| P07 新班号校验 | 部分覆盖 | `change-validation-empty-and-overlong`、`change-new-exists`、`change-same-id` | 空白/21 前端拒绝；相同/已存在按**最新要求**发给数据库并得到 400/409（原计划“同/已存在不发送请求”已过时）；空字符串未单列 |
+| P08 二次确认 | 部分覆盖 | `change-confirm-cancel`、`change-confirm-dialog.png` | 旧/新班号确认、取消不请求、确认后请求均通过；**确认框未显示当前人数**（原计划 P08 有此要求） |
+| P09 成功结果/刷新 | 已执行 | `change-success-form-update-db-check`、`change-success.png`、`db_base_after_tests.json` | 结果面板旧/新/人数；列表刷新；表单更新；DB 核验 |
+| P10 防重复点击 | 已执行 | `change-double-click-and-request-guard` | 提交/确认双击只产生 1 次 POST |
+| P11a 业务错误映射 | 部分覆盖 | `change-new-exists`、`change-same-id`、`change-old-class-missing` | 400/404/409 已覆盖；422 未出现（C 用 400）；404 后页面将列表标为需刷新、表单禁用，并非“始终可编辑” |
+| P11b 500/超时/断连 | 已执行 | `change-timeout-uncertain-no-auto-retry`、`change-success-list-refresh-failure` | 超时提示“结果尚未确认，请刷新核对”，不自动重试；成功但刷新失败单独提示 |
+| P12 成功后再用旧号 | 部分覆盖 | `change-old-class-missing`；API `test_change_duplicate_requests` | 旧号不存在的页面路径已覆盖；**“成功后立即用旧号提交”的 UI 路径未单独执行**（API 覆盖后端 404） |
+| P13 公共导航/刷新 | 部分覆盖 | `navigation-direct-reload`、`narrow-viewport-usable` | 独立测试入口的导航/直接访问/刷新通过；**C 公共布局/router/menu 尚不存在**，不能算公共导航集成 |
+| P14 完整系统联调 | 等待公共集成 | B 数据库测试 T13/T20a 覆盖部分删除/关联行为；本轮无 C CRUD/Student_Club 前端路径 | 依赖 C 的学生管理、入会关联维护、公共前端与完整系统；未执行 |
+
+## 4. 18 个浏览器场景逐项对应
+
+证据总说明：18 个场景均在 `frontend/tests/b-pages/logs/browser_results.json`（18 passed、pageErrors=0）中记录；逐场景输出 `browser_test.txt`，截图在 `screenshots/`。
+
+| # | 场景 | 对应 P | 状态/说明 |
+|---:|---|---|---|
+| 1 | `navigation-direct-reload` | P13 | 部分覆盖；测试入口导航/直接访问/刷新，无 C 公共布局 |
+| 2 | `statistics-normal-empty-club` | P02、P03 | 已执行；P01/P04 的加载/按钮态未单独断言 |
+| 3 | `statistics-refresh-failure-keeps-old-data` | P04、P05 | 已执行；刷新失败保留旧数据并标记；P04 按钮禁用未断言 |
+| 4 | `statistics-initial-failure-retry` | P05 | 已执行；route 500 |
+| 5 | `statistics-no-clubs` | 额外（无学会） | 已执行；真实删除全部学会后 `[]`，恢复后重试成功 |
+| 6 | `change-class-list-and-search` | P06 | 部分覆盖；分页循环/搜索；无 student_count 列 |
+| 7 | `change-class-list-failure-retry` | P06 | 已执行；失败提示/重试 |
+| 8 | `change-validation-empty-and-overlong` | P07 | 部分覆盖；空白/21 前端校验；空字符串未单列 |
+| 9 | `change-confirm-cancel` | P08 | 部分覆盖；旧/新确认、取消不请求；无当前人数 |
+| 10 | `change-success-form-update-db-check` | P09 | 已执行；结果/列表/表单/MySQL 核验 |
+| 11 | `change-double-click-and-request-guard` | P10 | 已执行；1 次 POST |
+| 12 | `change-new-operation-does-not-reuse-result` | 额外（新操作不沿用旧结果） | 已执行 |
+| 13 | `change-new-exists` | P11a、P07 | 已执行（最新要求下由数据库判断 409） |
+| 14 | `change-same-id` | P11a、P07 | 已执行（最新要求下由数据库判断 400） |
+| 15 | `change-old-class-missing` | P11a、P12 | 部分覆盖；404 页面提示 + 列表标为需刷新；不是“成功后立即旧号提交” |
+| 16 | `change-success-list-refresh-failure` | P09、P11b | 已执行；成功结果保留、列表刷新失败单独提示 |
+| 17 | `change-timeout-uncertain-no-auto-retry` | P11b | 已执行；route abort timedout，仅 1 次 POST |
+| 18 | `narrow-viewport-usable` | P13、额外（窄窗口） | 部分覆盖；600x900 无横向溢出；非 C 布局 |
+
+## 5. 为什么“已有测试通过，但完整矩阵尚未执行”
+
+1. **28 项接口测试**覆盖 A01~A12/A15 的 B 接口路径，但没有执行 A13 反向路由对照、A14 专门 SQL 注入、A16 路由清单断言；也没有验证 C 的四个基础 CRUD、部门核验和 C 游标过程。
+2. **18 个浏览器场景**验证的是 B 独立测试入口（自带测试布局/路由/测试 Axios 实例），不是 C 的公共布局、导航、路由与 `@/api/index`。P13、P14 因此不能算完成。
+3. **计划中的部分 UI 细节未实现或未测**：P06 下拉项未显示当前人数、P08 确认框未显示当前人数、P12 未做“成功后立即旧号提交”的 UI 路径、P01/P04 的加载态未单独断言；这些属于计划条目与当前实现/测试的差异，不是接口数据失败。
+4. **部分计划预期已被最新要求更新**：A04~A12 的字段名计划用 `OldClassID`/`NewClassID`，实际 C API 文档用 `old_class_id`/`new_class_id`；P07 原写“同号/已存在不发送请求”，最新要求由数据库判断大小写/等价/冲突，因此页面会发送并以 400/409 返回。测试按最新要求执行。
+5. **公共集成本身尚未发生**：C 公共前端全部为空；C 公共分支未合并 B 改动；公共 06 与 B 06 冲突；外键变更未获 A/C 批准；完整系统联调自然未执行。
+
+> 本轮仅整理交付材料，没有因“补齐矩阵”而新增功能代码或重复跑全部测试；以上未覆盖项已明确标为部分覆盖/等待公共集成/本轮不适用，供 D 在公共集成后复核。

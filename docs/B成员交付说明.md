@@ -1,0 +1,88 @@
+# B 成员交付说明
+
+> 交接日期：2026-12-21
+> 交付包：`E:\大学文件\B成员交付包_20261221\`
+> 定位：**B 成员交接材料，不是可以直接覆盖整个公共仓库的完整系统。**
+
+## 1. 一句话状态
+
+B 的数据库对象、两个 FastAPI 接口、两个 Vue 页面均已完成独立验证；**C 的公共前端尚未交付，B 的改动尚未进入公共分支；公共 06、外键变更和完整系统联调尚未完成，因此不能称为完整系统已验收。**
+
+## 2. B 独立实现的内容
+
+- 数据库：`v_ClubStudentCount` 视图、三个学生触发器、`sp_ChangeClassID`（3 参数 OUT/过程负责事务/学生行优先锁）；测试库外键测试迁移与回滚。
+- 数据库测试：T01~T13、T20a、T21、T22，以及 T14~T19、T20b、T24a/b/c、T25、并发/超长/OUT/大小写/空格/空班场景和第一批回归。
+- 后端：`sp_ChangeClassID` 的 AUTOCOMMIT 连接、OUT 读取、结果集关闭、错误映射、不自动重试；C 的 `class_service.change_class_id` 从 2 参数/`db.commit()` 适配到 B 的 3 参数 OUT 版本；`backend/app/procedure_db.py`。
+- 前端：`ClubStatistics.vue`、`ChangeClass.vue`、`advanced.js`，以及 `frontend/tests/b-pages/` 独立测试入口。
+- 证据：数据库/后端/前端测试日志、12 张真实浏览器截图、构建日志、MySQL 快照。
+
+## 3. 复用 C 实现并由 B 验证的内容
+
+- C 的 FastAPI 公共框架：`app.main`、engine/Session/get_db、统一响应、统一异常处理、模型/CRUD 路由、API 文档。
+- C 的 `GET /api/clubs/statistics` 实现（视图查询、排序、空学会）：B 保留并验证，页面直接调用；B 不重写前端统计。
+- C 的班级改号路由/服务骨架：B 只替换其调用方式，学生/系/学会 CRUD 未接管。
+- C 的 `backend/README.md`、`docs/API_Documentation.md` 已作为集成依据并补充 409 与 B 分支 06 冲突说明。
+
+**C 的公共前端没有可复用代码**：`frontend/package.json`、`vite.config.js`、`main.js`、`App.vue`、`router/index.js`、`api/index.js` 及 C 的基础页面均为 0 字节；B 测试入口使用的是测试布局/路由/Axios，不是 C 的公共前端。
+
+## 4. 独立测试入口已通过的内容
+
+- **数据库**：第一批、第二批全部计划测试及补充场景实际执行；最终一致性 V1/V2/V3/V3b 为 0，基准夹具恢复。
+- **后端接口**：28 项 pytest 通过；真实 uvicorn HTTP 通过；测试库为 `studentms_b_test_20261220`。
+- **前端页面**：Vite 构建成功（1685 modules；Element Plus 主包 >500 kB 的提示不阻断构建）；18 个浏览器场景通过；真实 Chrome 159；页面改号后 MySQL 核验通过。
+- **代表证据**：
+  - `backend/tests/RUN_RECORD.md`、`backend/tests/logs/pytest_final.txt`
+  - `database/tests/RUN_RECORD.md`、`database/tests/logs/`
+  - `frontend/tests/b-pages/RUN_RECORD.md`、`frontend/tests/b-pages/logs/browser_results.json`
+  - `frontend/tests/b-pages/logs/build.txt`
+
+## 5. 代表截图
+
+**学会人数统计（正常、空学会 0）**
+
+![学会人数统计](../frontend/tests/b-pages/screenshots/stats-normal.png)
+
+**班号修改确认**
+
+![班号修改确认](../frontend/tests/b-pages/screenshots/change-confirm-dialog.png)
+
+**班号修改成功结果**
+
+![班号修改成功结果](../frontend/tests/b-pages/screenshots/change-success.png)
+
+**业务错误提示（新班号已存在）**
+
+![业务错误提示](../frontend/tests/b-pages/screenshots/change-conflict.png)
+
+**窄窗口学会统计**
+
+![窄窗口学会统计](../frontend/tests/b-pages/screenshots/stats-narrow.png)
+
+文件：[stats-normal.png](../frontend/tests/b-pages/screenshots/stats-normal.png)、[change-confirm-dialog.png](../frontend/tests/b-pages/screenshots/change-confirm-dialog.png)、[change-success.png](../frontend/tests/b-pages/screenshots/change-success.png)、[change-conflict.png](../frontend/tests/b-pages/screenshots/change-conflict.png)、[stats-narrow.png](../frontend/tests/b-pages/screenshots/stats-narrow.png)；全部截图：[screenshots/](../frontend/tests/b-pages/screenshots/)。
+
+截图只包含 B 测试入口页面和测试数据，不含密码、账号配置、桌面或无关窗口。截图中的深色页头是独立测试入口布局，不是 C 的公共布局。
+
+## 6. 尚未完成的公共集成事项
+
+1. 公共 `database/06_create_procedures.sql`：C 的 2 参数结果集版与 B 的 3 参数 OUT 版冲突；必须保留 C 的 `sp_CheckDepartmentCount` 并统一 `sp_ChangeClassID`。
+2. 公共 `Student.ClassID` 外键策略：`ON UPDATE CASCADE / ON DELETE RESTRICT` 尚未获 A/C 批准；公共 `02`/ER 未改，B 的测试迁移不能当公共变更。
+3. C 公共后端合并：`procedure_db.py`、`class_service.change_class_id`、`api/classes.py` 改号路由尚未进入公共分支。
+4. C 公共前端：package/main/App/router/layout/public Axios/基础页面缺失；B 两个页面尚未挂入 C 的正式路由和布局。
+5. 完整系统联调：C 的四个 CRUD、部门核验、B 两个页面、A 公共表结构审批后的迁移、P01~P14/A01~A16 完整矩阵和 P14 入会关联联调尚未完成。
+
+## 7. 交付包结构
+
+交付包 `B成员交付包_20261221` 包含：
+
+- 本说明、测试对应关系、A/C/D 集成清单、06 冲突清单；
+- B 的 SQL、测试迁移、基线来源与数据库测试；
+- B 的后端文件、C 框架依赖说明、后端测试；
+- B 的 Vue 页面、advanced.js、测试入口、lockfile 与依赖说明；
+- 测试结果、日志、12 张代表/过程截图；
+- 给 A/C/D 的集成说明、转发消息、PR 标题和说明草稿。
+
+不包含：`.env`、密码、虚拟环境、`node_modules`、数据库数据目录、构建/系统缓存和无关桌面内容。
+
+## 8. 给组员的简短结论
+
+B 的数据库对象、两个接口、两个页面和独立测试已通过；**公共 06、外键、C 公共前端和后端合并仍未完成**。请按 `docs/B_final_integration.md`、`docs/B集成交接清单.md` 先完成 A/C 的共同确认，再由 D 按 `docs/B测试对应关系.md` 做公共集成后的复核。

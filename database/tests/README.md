@@ -146,5 +146,5 @@ mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < d
 - **第二批已完成并实际通过**：T14~T19、T20b、T24a/b/c、T25；大小写/首尾空格/空班/超长参数/OUT 失败状态；改号与学生新增、转班、删除并发（双连接协调）；第一批回归。证据见 `RUN_RECORD.md` 第 8、9 节和 `logs/`。
 - **公共表结构尚待小组确认**：测试库的 `ON UPDATE CASCADE` 迁移不代表公共表结构已批准；`database/er/StudentMS.sql`、`02_create_tables.sql`、main/develop 未改。
 - **T23 班级改系不在本批范围**；第四个班级改系触发器未实现。
-- Vue 页面（P01~P14）尚未实现；B 的两个接口已通过独立测试分支上的真实路由/服务/MySQL 测试，但 C 的公共分支尚未合并 B 改动，完整系统集成未完成。
+- B 的两个 Vue 页面已在第四批独立测试入口通过构建和 18 个浏览器场景；但 C 的公共前端仍为空，P01~P14 完整页面矩阵和完整系统集成未完成；C 的公共分支尚未合并 B 改动。
 - root 密码已由用户自行设置并验证无密码登录被拒绝；详见 `RUN_RECORD.md` 第 6 节。不影响测试账号的日常使用。
