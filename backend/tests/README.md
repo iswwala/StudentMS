@@ -45,10 +45,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest tests -vv
 ```
 
-如果 PyPI 直连不可用，可使用 HTTP 镜像（按环境替换）：
+如果 PyPI 直连不可用，可使用 HTTPS 包源（按环境替换；不要使用 HTTP 或 `--trusted-host`）：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -i http://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com -r tests\requirements-test.txt
+.\.venv\Scripts\python.exe -m pip install -i https://mirrors.aliyun.com/pypi/simple/ -r tests\requirements-test.txt
 ```
 
 启动真实 HTTP 服务（测试库配置从仓库根 `.env` 读取；`--env-file` 由 uvicorn 在导入 app 前加载）：

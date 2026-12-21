@@ -1,0 +1,58 @@
+{
+  "database": "studentms_b_test_20261220",
+  "classes": {
+    "C01": 2,
+    "C02": 1,
+    "C03": 1,
+    "C04": 0
+  },
+  "departments": {
+    "D01": 3,
+    "D02": 1
+  },
+  "clubs": {
+    "K01": 2,
+    "K02": 1,
+    "K03": 0
+  },
+  "students": {
+    "S01": {
+      "class_id": "C01"
+    },
+    "S02": {
+      "class_id": "C01"
+    },
+    "S03": {
+      "class_id": "C02"
+    },
+    "S04": {
+      "class_id": "C03"
+    }
+  },
+  "memberships": [
+    {
+      "student_id": "S01",
+      "club_id": "K01"
+    },
+    {
+      "student_id": "S02",
+      "club_id": "K01"
+    },
+    {
+      "student_id": "S03",
+      "club_id": "K02"
+    }
+  ],
+  "triggers": 3,
+  "procedure_count": 1,
+  "fk": {
+    "update_rule": "CASCADE",
+    "delete_rule": "RESTRICT"
+  },
+  "consistency": {
+    "v1_class_mismatches": 0,
+    "v2_dept_mismatches": 0,
+    "v3_club_mismatches": 0,
+    "v3b_missing_clubs": 0
+  }
+}

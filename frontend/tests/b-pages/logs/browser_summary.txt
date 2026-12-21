@@ -1,0 +1,21 @@
+passed=18 failed=0
+PASS navigation-direct-reload console_errors=0 page_errors=0 failed_requests=1
+PASS statistics-normal-empty-club console_errors=0 page_errors=0 failed_requests=0
+PASS statistics-refresh-failure-keeps-old-data console_errors=1 page_errors=0 failed_requests=0
+PASS statistics-initial-failure-retry console_errors=1 page_errors=0 failed_requests=0
+PASS statistics-no-clubs console_errors=0 page_errors=0 failed_requests=0
+PASS change-class-list-and-search console_errors=0 page_errors=0 failed_requests=0
+PASS change-class-list-failure-retry console_errors=1 page_errors=0 failed_requests=0
+PASS change-validation-empty-and-overlong console_errors=0 page_errors=0 failed_requests=0
+PASS change-confirm-cancel console_errors=0 page_errors=0 failed_requests=0
+PASS change-success-form-update-db-check console_errors=0 page_errors=0 failed_requests=0
+PASS change-double-click-and-request-guard console_errors=0 page_errors=0 failed_requests=0
+PASS change-new-operation-does-not-reuse-result console_errors=0 page_errors=0 failed_requests=0
+PASS change-new-exists console_errors=1 page_errors=0 failed_requests=0
+PASS change-same-id console_errors=1 page_errors=0 failed_requests=0
+PASS change-old-class-missing console_errors=1 page_errors=0 failed_requests=0
+PASS change-success-list-refresh-failure console_errors=1 page_errors=0 failed_requests=0
+PASS change-timeout-uncertain-no-auto-retry console_errors=1 page_errors=0 failed_requests=1
+PASS narrow-viewport-usable console_errors=0 page_errors=0 failed_requests=0
+base_classes={"C01": 2, "C02": 1, "C03": 1, "C04": 0}
+base_consistency={"v1_class_mismatches": 0, "v2_dept_mismatches": 0, "v3_club_mismatches": 0, "v3b_missing_clubs": 0}

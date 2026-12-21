@@ -11,7 +11,7 @@
 > 本机可用仓库：`E:\大学文件\StudentMS`。第一版核查时工作树为 main 56eb860；本批已在本地创建并切换到 `feature/b-db-objects`（基于 develop efa4f2e）；main/develop 未改动，未推送、未合并。
 > 本机没有可用的 `git` 命令行，因此通过 Python 读取/克隆/操作仓库；**没有执行** `reset --hard`、`git clean` 或任何会删除用户文件的命令。
 >
-> **执行状态（2026-12-20 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。第一批 T01~T13、T20a、T21、T22 已通过；第二批 `sp_ChangeClassID` 与仅测试库的外键迁移已在 `studentms_b_test_20261220` 实际通过 T14~T19、T20b、T24a/b/c、T25 及并发/超长/OUT 场景。第三批 B 的两个 FastAPI 接口已在当前分支的 C 框架（远程 `origin/develop` 788159e）上通过 28 项接口测试和 live HTTP；**不是完整系统集成**，C 公共分支尚未合并 B 改动。公共表结构未改，Vue 页面未实现；C 远程 `database/06_create_procedures.sql` 是 2 参数结果集版，与 B 的 3 参数 OUT 版冲突，合并前必须协调。详见 `database/tests/RUN_RECORD.md` 与 `backend/tests/RUN_RECORD.md`；root 密码已由用户自行设置并验证无密码登录失败。
+> **执行状态（2026-12-21 更新）**：MySQL Community Server 8.0.46 已安装并运行（`D:\MySQL\Server8.0`，数据目录 `D:\MySQL\data`，服务 `MySQL80`，端口 3306）。第一批 T01~T13、T20a、T21、T22 已通过；第二批 `sp_ChangeClassID` 与仅测试库的外键迁移已在 `studentms_b_test_20261220` 实际通过 T14~T19、T20b、T24a/b/c、T25 及并发/超长/OUT 场景。第三批 B 的两个 FastAPI 接口已在当前分支的 C 框架（远程 `origin/develop` 788159e）上通过 28 项接口测试和 live HTTP。第四批两个 Vue 页面已在独立测试入口通过构建和 18 个真实浏览器场景、数据库改号核验；**不是完整系统集成**：C 公共前端仍为空，公共分支未合并 B 改动。公共表结构未改；C 远程 `database/06_create_procedures.sql` 是 2 参数结果集版，与 B 的 3 参数 OUT 版冲突，合并前必须协调。详见 `database/tests/RUN_RECORD.md`、`backend/tests/RUN_RECORD.md`、`frontend/tests/b-pages/RUN_RECORD.md` 与 `docs/B_final_integration.md`；root 密码已由用户自行设置并验证无密码登录失败。
 
 标记约定：
 - **【已核验事实】**：直接来自仓库文件、Git 历史或 GitHub 元数据。
@@ -1002,7 +1002,7 @@ DELIMITER ;
 | **P1a 本轮：视图+三个触发器** | 0.5~1 人日 | `database/04_create_views.sql`、`05_create_triggers.sql`、`database/tests/**`；本批测试记录 | MySQL 8.0.46 测试库（已就绪）；不依赖 C 的框架；不依赖外键策略确认 | 视图/触发器在真实 MySQL 中创建成功；**T01~T13、T20a、T21、T22 已实际执行通过并记录**；无关闭外键/删外键/禁用触发器；初始化先触发器后数据，人数列不重复写 |
 | **P1b 第二轮：班号修改存储过程** | 0.5~1 人日 | `06_create_procedures.sql`（B 段）；测试库外键测试迁移；`40_procedure_tests.sql`、`run_concurrency_tests.py` | 测试库已就绪；公共表结构变更仍待 A/C 确认（测试迁移已授权） | **T14~T19、T20b、T24a/T24b/T24c、T25 已在独立测试库实际通过**；超长/大小写/空格/空班/OUT 失败/并发增删转通过；T23 不在本批范围；公共表结构未改 |
 | P2 后端接口 | 1 人日 | `backend/app/api/clubs_advanced.py`、`classes_advanced.py`、`services/advanced_service.py`、`schemas/advanced.py`、`backend/tests/test_advanced_api.py`；由 C 接入 `main.py` | C 的 `database.py`/`engine`、C 的路由集成与异常包装；P1a/P1b 合入 | **A01~A16 通过**（含 A15 的 CALL 结果集清理/OUT 读取/连接复用）；静态路由顺序、错误码/包装；无触发器手动接口 |
-| P3 前端页面 | 1 人日 | `frontend/src/views/ClubStatistics.vue`、`ChangeClass.vue`、`frontend/src/api/advanced.js`；由 C 接入路由/菜单 | C 的前端脚手架、`GET /api/classes` 返回 `StudentCount`；P2 接口可用 | **P01~P14 通过**（P11a/P11b 覆盖业务失败与网络/服务端不确定；P14 覆盖清理入会关联后学会人数减少）；空学会 0；成功结果面板显示实际人数并刷新 |
+| P3 前端页面 | 1 人日 | `frontend/src/views/ClubStatistics.vue`、`ChangeClass.vue`、`frontend/src/api/advanced.js`；由 C 接入路由/菜单 | C 的前端脚手架、`GET /api/classes` 返回 `StudentCount`；P2 接口可用 | **B 两个页面在独立测试入口通过构建、18 个浏览器场景和数据库改号核验；P01~P14 完整页面矩阵未执行；C 公共前端/路由未集成** |
 | P4 联调与验收 | 0.5~1 人日 | 修复联调问题；补充 `docs/API_Documentation.md` 的 B 段落、`database/README.md` 执行顺序/测试说明；向 D 提交测试材料和记录 | C、D、A 配合；完整系统可运行 | 端到端：C 的学生 CRUD 触发 B 的触发器；班号修改通过页面完成；D 的测试记录完整；答辩能解释对象/接口/页面/测试；PR 评审通过 |
 | **合计** | **约 5~6 人日（不含等待）** | | | |
 
@@ -1133,7 +1133,7 @@ ORDER BY Kind, ID;
 
 **预期失败用例执行说明**：T10~T13（第一次）、T16~T19、T20b、T24a/T24b 的失败方、T24c 的失败方预期报错。必须同时记录：①实际错误码/消息，且与预期一致；②失败后的 V1/V2/V3/V4/V5 状态。语法错误、对象不存在、权限/连接问题等环境错误不算通过。使用 DBeaver 时建议逐条执行并记录错误信息；或使用 `mysql --force`；测试脚本中应保留失败后的状态核验。
 
-**第一批覆盖 T01~T13、T20a、T21、T22；第二批覆盖 T14~T19、T20b、T24a/b/c、T25，并补充大小写/空格/空班/超长/OUT 失败/并发增删转；第三批 B 的两个接口已通过真实路由/服务/MySQL 测试。** T23 班级改系不在本批范围，未执行；Vue 页面（P01~P14）和完整系统集成尚未完成，A01~A16 的完整接口矩阵未执行。
+**第一批覆盖 T01~T13、T20a、T21、T22；第二批覆盖 T14~T19、T20b、T24a/b/c、T25，并补充大小写/空格/空班/超长/OUT 失败/并发增删转；第三批 B 的两个接口已通过真实路由/服务/MySQL 测试；第四批 B 的两个 Vue 页面已通过独立测试入口构建、18 个浏览器场景和数据库改号核验。** T23 班级改系不在本批范围，未执行；C 公共前端、Vue 页面 P01~P14 完整矩阵和完整系统集成尚未完成，A01~A16 的完整接口矩阵未执行。
 
 ### 9.4 接口测试矩阵（FastAPI）
 
@@ -1215,10 +1215,11 @@ ORDER BY Kind, ID;
 | `backend/app/api/clubs.py`、`services/club_service.py` | C 的 `GET /api/clubs/statistics`（已符合约定，B 未改、仅验证） | **第三批验证通过** |
 | `backend/tests/test_b_advanced_api.py`、`README.md`、`RUN_RECORD.md`、`logs/**` | 真实路由/服务/MySQL 接口测试、运行说明与实际记录 | **第三批 28 项通过；live HTTP 通过** |
 | `docs/B_third_batch_integration.md` | C 集成差异、最小挂载、06 冲突说明 | **第三批已写** |
-| `frontend/src/views/ClubStatistics.vue` | 学会人数统计页 | P3 |
-| `frontend/src/views/ChangeClass.vue` | 班号修改页 | P3 |
-| `frontend/src/api/advanced.js` | 两个页面的 Axios 请求函数 | P3 |
-| `docs/API_Documentation.md`（B 的两个接口段落） | 接口字段/状态码/示例 | P2/P4，需与 C 共用文档协同 |
+| `frontend/src/views/ClubStatistics.vue` | 学会人数统计页 | **第四批已实现；独立测试入口构建/浏览器通过；C 公共布局/路由未集成** |
+| `frontend/src/views/ChangeClass.vue` | 班号修改页 | **第四批已实现；独立测试入口构建/浏览器通过；C 公共布局/路由未集成** |
+| `frontend/src/api/advanced.js` | 两个页面的 Axios 请求函数（按 C 约定导入 `@/api/index`） | **第四批已实现；公共 `api/index.js` 仍为空** |
+| `frontend/tests/b-pages/**` | B 页面独立测试入口、构建/浏览器/数据库日志与截图 | **18 场景通过；不是公共前端集成** |
+| `docs/API_Documentation.md`（B 的两个接口段落） | 接口字段/状态码/示例；已补 409 约定和 B 分支 06 冲突说明 | **已在本分支更新；C 公共分支需合并** |
 | `tests/test_cases.md` / `tests/test_records.md` | D 汇总记录；B 提供测试材料 | P4 |
 | `docs/README` 相关更新（`database/README.md` 执行顺序、`README.md` 的分工/运行说明） | 执行顺序、测试库、B 的对象说明（需 A/C 同意） | P4 |
 
@@ -1241,8 +1242,8 @@ ORDER BY Kind, ID;
 - 已在本地从 develop（efa4f2e）创建并切换到 `feature/b-db-objects`；`main`、`develop` 未修改；未推送、未合并。
 - 本批新增/修改：`docs/B成员开发计划.md`、`database/04_create_views.sql`、`database/05_create_triggers.sql`、`database/06_create_procedures.sql`、`database/tests/**`（含 baseline 只读副本、测试迁移、过程测试、并发脚本、日志、README、RUN_RECORD）。公共表结构、A 的建表脚本、C 的公共框架均未修改。
 - 已安装 MySQL 8.0.46（服务器+命令行客户端），未改动 SQL Server；未安装项目依赖（Python/npm）。已连接的是本次新建的 MySQL 测试库 `studentms_b_test_20261220`，未连接现有业务库；已实际执行第一批 T01~T13、T20a、T21、T22 和第二批 T14~T19、T20b、T24a/b/c、T25 及并发/超长/OUT 场景并记录。root 密码已由用户自行设置并验证无密码登录失败。
-- 第四个班级改系触发器、Vue 前端页面仍未开始；T23 不在本批范围。B 的两个 FastAPI 接口已在第三批实现/验证，见 `backend/tests/RUN_RECORD.md`。
-- 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。公共表结构的 `ON UPDATE CASCADE` 仅测试迁移，仍待 A/C 批准；C 的公共分支尚未合并 B 改动，C 的远程 `06_create_procedures.sql`（2 参数结果集版）与 B 的 `06`（3 参数 OUT 版）需先协调；接口/页面分工等确认事项仍待后续。
+- 第四个班级改系触发器仍未开始；T23 不在本批范围。B 的两个 FastAPI 接口已在第三批实现/验证，两个 Vue 页面已在第四批独立测试入口完成构建/浏览器/数据库核验；C 的公共前端框架仍为空，页面尚未挂入 C 的正式布局/路由。
+- 本批在 `feature/b-db-objects` 做本地提交（不推送、不合并）；提交号见最终交付说明。公共表结构的 `ON UPDATE CASCADE` 仅测试迁移，仍待 A/C 批准；C 的公共分支尚未合并 B 改动，C 的远程 `06_create_procedures.sql`（2 参数结果集版）与 B 的 `06`（3 参数 OUT 版）需先协调；公共前端、06 统一、外键确认和完整系统联调见 `docs/B_final_integration.md`。
 
 ---
 
@@ -1305,4 +1306,4 @@ ORDER BY Kind, ID;
 
 ---
 
-*本版到此结束。视图、三个学生触发器、`sp_ChangeClassID`、仅测试库的外键迁移已在 MySQL 8.0.46 隔离测试库通过第一、二批测试；B 的两个 FastAPI 接口已在当前分支的 C 框架上通过第三批 28 项接口测试和 live HTTP。详见 `database/tests/RUN_RECORD.md` 与 `backend/tests/RUN_RECORD.md`。公共表结构、C 公共分支合并、C 的 `sp_CheckDepartmentCount`、Vue 页面和完整系统联调仍未完成；C 的远程 `06` 与 B 的 3 参数 OUT 过程冲突必须在合并前解决。*
+*本版到此结束。视图、三个学生触发器、`sp_ChangeClassID`、仅测试库的外键迁移已在 MySQL 8.0.46 隔离测试库通过第一、二批测试；B 的两个 FastAPI 接口已在当前分支的 C 框架上通过第三批 28 项接口测试和 live HTTP；B 的两个 Vue 页面已在独立测试入口通过构建、18 个真实浏览器场景和数据库改号核验。详见 `database/tests/RUN_RECORD.md`、`backend/tests/RUN_RECORD.md`、`frontend/tests/b-pages/RUN_RECORD.md` 与 `docs/B_final_integration.md`。C 的公共前端仍未交付、公共表结构/06/外键/游标过程/完整系统联调仍未完成；C 的远程 `06` 与 B 的 3 参数 OUT 过程冲突必须在合并前解决。*
