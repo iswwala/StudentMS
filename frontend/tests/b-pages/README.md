@@ -12,8 +12,8 @@
 
 ## 2. B 页面文件
 
-- `frontend/src/views/ClubStatistics.vue`：学会人数统计页
-- `frontend/src/views/ChangeClass.vue`：班号修改页
+- `frontend/src/views/ClubStatistics.vue`：学会人数统计页（含学会总数/空学会/入会人次概览）
+- `frontend/src/views/ChangeClass.vue`：班号修改页（含当前班级信息、旧/新/当前人数确认、成功结果卡）
 - `frontend/src/api/advanced.js`：B 接口封装；按 C 的约定从 `@/api/index` 导入统一 Axios 实例（当前公共实例仍为空，测试入口通过 Vite alias 提供测试用实例）
 
 页面使用实际的接口字段：`club_id`、`club_name`、`student_count`；请求体 `old_class_id`、`new_class_id`。人数不由前端计算。
@@ -51,10 +51,28 @@ npm run build
 
 ```powershell
 cd E:\大学文件\StudentMS\frontend\tests\b-pages
+npm run build
+powershell -ExecutionPolicy Bypass -File .\start_preview.ps1
+```
+
+`start_preview.ps1` 会启动真实 FastAPI 后端（`127.0.0.1:8010`）和 Vite preview（`127.0.0.1:5173`），并保持进程，便于浏览器直接打开：
+
+- 学会人数统计：`http://127.0.0.1:5173/clubs/statistics`
+- 班号修改：`http://127.0.0.1:5173/classes/change-id`
+
+停止预览：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\stop_preview.ps1
+```
+
+浏览器自动化回归（会自行启动/停止服务，测试前/后重置测试库）：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\run_browser_tests.ps1
 ```
 
-该脚本会：
+run_browser_tests.ps1 会：
 
 1. 启动真实 FastAPI 后端（`127.0.0.1:8010`，读取仓库根 `.env`，使用测试库）；
 2. 启动 Vite preview（`127.0.0.1:5173`，代理 `/api` 到真实后端）；
@@ -81,12 +99,12 @@ powershell -ExecutionPolicy Bypass -File .\run_browser_tests.ps1
 
 ## 6. 结果与证据
 
-- `logs/browser_summary.txt`：18 个场景全部 PASS；
+- `logs/browser_summary.txt`：19 个场景全部 PASS（原 18 个 + 加载/刷新状态补测）；
 - `logs/browser_results.json`：场景、console/page error、失败请求、API 请求、改号后数据库快照；
 - `logs/browser_test.txt`：逐场景执行记录；
 - `logs/build.txt`：Vite 构建结果（1685 modules transformed，成功；仅有 >500 kB chunk 提示）；
 - `logs/db_base_after_tests.json`：测试后基准夹具与一致性结果；
-- `screenshots/`：真实浏览器截图（含正常、刷新失败、无学会、成功、确认、冲突、旧号不存在、列表刷新失败、超时、窄窗口）。
+- `screenshots/`：修改后真实浏览器截图（含正常、刷新失败、无学会、成功、确认、冲突、旧号不存在、列表刷新失败、超时、窄窗口）；`screenshots/before/` 保留修改前截图；对比说明见 `docs/B视觉优化说明.md`。
 
 浏览器测试没有 pageerror；console error 仅来自测试主动注入的 400/404/409/500/超时网络失败。`navigation-direct-reload` 有一次 GET /api/classes 在页面刷新/导航时被浏览器取消（net::ERR_ABORTED），不产生业务错误，也不影响后续页面。
 
@@ -96,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File .\run_browser_tests.ps1
 - `frontend/src/main.js`、`App.vue`、`router/index.js`（Vue/Element Plus 初始化、布局、路由、导航）；
 - `frontend/src/api/index.js`（统一 Axios 实例、baseURL、timeout、响应拦截器）；
 - C 的四个基础管理页面及其他公共页面（当前均为空）；
-- 全局字体、颜色、间距和布局约定（当前无可复用的样式代码，B 页面使用 Element Plus 默认样式，未另建公共主题）。
+- 全局字体、颜色、间距和布局约定（当前无可复用的样式代码；B 页面使用 Element Plus 组件 + SFC scoped 样式并做了视觉优化，未另建公共全局主题；正式接入保留/替换说明见 `docs/B视觉优化说明.md`）。
 
 ## 8. 集成边界
 

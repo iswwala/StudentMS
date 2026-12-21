@@ -2,7 +2,7 @@
   "web": "http://127.0.0.1:5173",
   "api": "http://127.0.0.1:8010",
   "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "passed": 18,
+  "passed": 19,
   "failed": 0,
   "results": [
     {
@@ -141,10 +141,10 @@
       "passed": true,
       "extra": {
         "allOptions": [
-          "C01 · 计算机 · 2024",
-          "C02 · 软件 · 2024",
-          "C03 · 电子 · 2023",
-          "C04 · 通信 · 2023"
+          "C01 · 计算机 · 2024 · 当前 2 人",
+          "C02 · 软件 · 2024 · 当前 1 人",
+          "C03 · 电子 · 2023 · 当前 1 人",
+          "C04 · 通信 · 2023 · 当前 0 人"
         ]
       },
       "consoleErrors": [],
@@ -216,7 +216,7 @@
       "name": "change-success-form-update-db-check",
       "passed": true,
       "extra": {
-        "resultText": "本次修改结果\n成功\n以下为本页实际提交的班号与数据库返回人数\n旧班号\tC01\n新班号\tC01R\n修改后人数\t2",
+        "resultText": "本次修改结果\n成功\n以下为本次提交的班号与系统返回人数\n改号成功\nC01\n→\nC01R\n\n学生仍属于同一个班，班级和系人数保持不变。\n\n修改后人数\n2人",
         "db": {
           "database": "studentms_b_test_20261220",
           "classes": {
@@ -466,6 +466,32 @@
         {
           "method": "POST",
           "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
+      "name": "loading-and-refresh-states",
+      "passed": true,
+      "extra": {
+        "statsLoading": true,
+        "refreshDisabled": true,
+        "classListLoading": true
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
         }
       ]
     },

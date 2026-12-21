@@ -173,6 +173,9 @@ async function waitChangeError(page) {
 }
 
 async function screenshot(page, name) {
+  // Wait for entry/fade animations and dialog overlays to settle so screenshots
+  // show the real settled page rather than a transitional frame.
+  await page.waitForTimeout(500)
   await page.screenshot({ path: path.join(SHOTS, name), fullPage: true })
 }
 
@@ -218,6 +221,14 @@ function postCount(apiRequests) {
   ).length
 }
 
+function deferred() {
+  let resolve
+  const promise = new Promise((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
 async function main() {
   // 确认服务可达（不打印任何凭据）。
   const health = await fetch(`${API}/api/health`)
@@ -255,6 +266,10 @@ async function main() {
     assert.ok(rows.some((text) => text.includes('K02') && text.includes('1')))
     assert.ok(rows.some((text) => text.includes('K03') && text.includes('0')))
     assert.equal(rows.length, 3)
+    await page.locator('[data-testid=stats-summary]').waitFor()
+    assert.equal(await page.locator('[data-testid=stats-total]').innerText(), '3')
+    assert.equal(await page.locator('[data-testid=stats-empty-clubs]').innerText(), '1')
+    assert.equal(await page.locator('[data-testid=stats-membership-count]').innerText(), '3')
     await screenshot(page, 'stats-normal.png')
     return { rows }
   })
@@ -308,6 +323,9 @@ async function main() {
     await page.locator('[data-testid=stats-refresh]').click()
     await page.locator('[data-testid=stats-empty]').waitFor()
     assert.equal(await page.locator('[data-testid=stats-table]').count(), 0)
+    assert.equal(await page.locator('[data-testid=stats-total]').innerText(), '0')
+    assert.equal(await page.locator('[data-testid=stats-empty-clubs]').innerText(), '0')
+    assert.equal(await page.locator('[data-testid=stats-membership-count]').innerText(), '0')
     await screenshot(page, 'stats-empty.png')
     await resetDb()
     await page.locator('[data-testid=stats-refresh]').click()
@@ -322,6 +340,7 @@ async function main() {
     const allOptions = await page.locator('.el-select-dropdown__item').allInnerTexts()
     assert.ok(allOptions.some((text) => text.includes('C01')))
     assert.ok(allOptions.some((text) => text.includes('C04')))
+    assert.ok(allOptions.some((text) => text.includes('C01') && text.includes('当前 2 人')))
 
     const searchInput = page.locator('[data-testid=old-class-select] input').first()
     await searchInput.fill('C02')
@@ -359,6 +378,11 @@ async function main() {
   await scenarioWithMonitors('change-validation-empty-and-overlong', async ({ page }) => {
     await openChange(page)
     await selectOldClass(page, 'C01')
+    await fillNewClass(page, '')
+    await page.locator('[data-testid=change-submit]').click()
+    await page.locator('[data-testid=change-form-error]').waitFor()
+    assert.ok((await page.locator('[data-testid=change-form-error]').innerText()).includes('请输入新班号'))
+    assert.equal(await page.locator('.el-dialog').count(), 0)
     await fillNewClass(page, '   ')
     await page.locator('[data-testid=change-submit]').click()
     await page.locator('[data-testid=change-form-error]').waitFor()
@@ -379,6 +403,7 @@ async function main() {
     const dialogText = await page.locator('.el-dialog').innerText()
     assert.ok(dialogText.includes('C01'))
     assert.ok(dialogText.includes('C01R'))
+    assert.ok((await page.locator('[data-testid=confirm-current-count]').innerText()).includes('2 人'))
     await page.locator('[data-testid=confirm-cancel]').click()
     await page.locator('.el-dialog').waitFor({ state: 'hidden' })
     assert.equal(postCount(apiRequests), 0)
@@ -407,6 +432,8 @@ async function main() {
     assert.ok(resultText.includes('2'))
     assert.equal(await newClassInput(page).inputValue(), '')
     assert.ok((await page.locator('[data-testid=old-class-select]').innerText()).includes('C01R'))
+    assert.ok((await page.locator('[data-testid=selected-class-card]').innerText()).includes('C01R'))
+    assert.ok((await page.locator('[data-testid=selected-class-card]').innerText()).includes('2'))
 
     const db = await checkDb()
     assert.equal(db.classes.C01R, 2)
@@ -571,6 +598,85 @@ async function main() {
     await screenshot(page, 'change-uncertain.png')
     await page.unroute('**/api/classes/change-id')
     return { uncertain: true, postRequests: postCount(apiRequests) }
+  })
+
+  await scenarioWithMonitors('loading-and-refresh-states', async ({ page }) => {
+    const statsGate = deferred()
+    const statsRequest = page.waitForRequest((request) =>
+      request.url().includes('/api/clubs/statistics'),
+    )
+    const statsHandler = async (route) => {
+      await statsGate.promise
+      await route.continue()
+    }
+    await page.route('**/api/clubs/statistics', statsHandler)
+    await page.goto(`${WEB}/clubs/statistics`, { waitUntil: 'domcontentloaded' })
+    await statsRequest
+    await page.locator('[data-testid=stats-refresh]').waitFor()
+    assert.equal(await page.locator('[data-testid=stats-summary]').count(), 0)
+    await page.waitForFunction(
+      () => {
+        const button = document.querySelector('[data-testid=stats-refresh]')
+        return Boolean(button && (button.disabled || button.classList.contains('is-loading')))
+      },
+      null,
+      { timeout: 5000 },
+    )
+    assert.ok((await page.locator('.el-loading-mask').count()) > 0)
+    statsGate.resolve()
+    await waitStatsRows(page)
+    await page.unroute('**/api/clubs/statistics', statsHandler)
+
+    const refreshGate = deferred()
+    const refreshHandler = async (route) => {
+      await refreshGate.promise
+      await route.continue()
+    }
+    await page.route('**/api/clubs/statistics', refreshHandler)
+    await page.locator('[data-testid=stats-refresh]').click()
+    await page.waitForFunction(
+      () => {
+        const button = document.querySelector('[data-testid=stats-refresh]')
+        return Boolean(button && (button.disabled || button.classList.contains('is-loading')))
+      },
+      null,
+      { timeout: 5000 },
+    )
+    refreshGate.resolve()
+    await page.waitForFunction(
+      () => {
+        const button = document.querySelector('[data-testid=stats-refresh]')
+        return Boolean(button && !button.disabled && !button.classList.contains('is-loading'))
+      },
+      null,
+      { timeout: 5000 },
+    )
+    await page.unroute('**/api/clubs/statistics', refreshHandler)
+
+    const classesGate = deferred()
+    const classesRequest = page.waitForRequest((request) =>
+      request.url().includes('/api/classes?'),
+    )
+    const classesHandler = async (route) => {
+      await classesGate.promise
+      await route.continue()
+    }
+    await page.route(/\/api\/classes\?/, classesHandler)
+    await page.goto(`${WEB}/classes/change-id`, { waitUntil: 'domcontentloaded' })
+    await classesRequest
+    await page.locator('[data-testid=classes-refresh]').waitFor()
+    await page.waitForFunction(
+      () => {
+        const button = document.querySelector('[data-testid=classes-refresh]')
+        return Boolean(button && (button.disabled || button.classList.contains('is-loading')))
+      },
+      null,
+      { timeout: 5000 },
+    )
+    classesGate.resolve()
+    await waitFormEnabled(page)
+    await page.unroute(/\/api\/classes\?/, classesHandler)
+    return { statsLoading: true, refreshDisabled: true, classListLoading: true }
   })
 
   await scenarioWithMonitors(

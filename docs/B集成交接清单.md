@@ -110,7 +110,8 @@ export default api
 3. 路由注册：测试入口暂用 `/clubs/statistics`、`/classes/change-id`；C 可在自己的路由表中采用相同或显式映射的路径。
 4. 菜单：建议两个入口——“学会人数统计”“班号修改”，沿用 C 的菜单结构/权限策略。
 5. 依赖版本参考（测试入口实际）：Vue 3.5.48、Vue Router 4.6.5、Element Plus 2.14.10、Axios 1.22.0、Vite 7.3.8、@vitejs/plugin-vue 6.1.2、Node 24.19.0。C 如使用不同版本，需要重新跑构建/浏览器回归。
-6. 页面样式：B 使用 Element Plus 默认主题变量，没有创建公共主题；C 的公共字体/颜色/间距会在布局层生效。
+6. 页面样式：B 页面使用 Element Plus 组件 + SFC scoped 样式（统一标题层级、统计卡、表格/表单卡、当前班级卡、确认框、结果卡和窄窗口规则），没有创建公共全局主题；C 的公共字体/颜色/间距在布局层生效。视觉保留/替换说明见 `docs/B视觉优化说明.md`。
+7. `CheckDepartment.vue` 归属待明确：README 总表写高级功能页面 B 主，B 详细任务只写“参与”，C 主责游标 SP/接口，且没有单独页面交接依据；B 本轮不接管，请 A/C 明确后再决定页面负责人。
 
 ### 4）测试入口 alias 与正式 `@/api/index` 的替换关系
 
@@ -152,6 +153,8 @@ cd frontend/tests/b-pages
 npm run build
 powershell -ExecutionPolicy Bypass -File .\run_browser_tests.ps1
 ```
+
+- B 独立演示预览：`start_preview.ps1` 启动真实后端(8010)+测试入口预览(5173)，`stop_preview.ps1` 关闭；预览页头明确标记“B独立演示 · 非公共前端”。
 
 - 测试数据：基准夹具 C01=2、C02=1、C03=1、C04=0；D01=3、D02=1；K01=2、K02=1、K03=0；学生 4、学会关联 3。
 - 快照/结果：`backend/tests/logs/`、`database/tests/logs/`、`frontend/tests/b-pages/logs/`、`frontend/tests/b-pages/screenshots/`。

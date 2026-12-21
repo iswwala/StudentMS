@@ -14,7 +14,7 @@ B 的数据库对象、两个 FastAPI 接口、两个 Vue 页面均已完成独�
 - 数据库测试：T01~T13、T20a、T21、T22，以及 T14~T19、T20b、T24a/b/c、T25、并发/超长/OUT/大小写/空格/空班场景和第一批回归。
 - 后端：`sp_ChangeClassID` 的 AUTOCOMMIT 连接、OUT 读取、结果集关闭、错误映射、不自动重试；C 的 `class_service.change_class_id` 从 2 参数/`db.commit()` 适配到 B 的 3 参数 OUT 版本；`backend/app/procedure_db.py`。
 - 前端：`ClubStatistics.vue`、`ChangeClass.vue`、`advanced.js`，以及 `frontend/tests/b-pages/` 独立测试入口。
-- 证据：数据库/后端/前端测试日志、12 张真实浏览器截图、构建日志、MySQL 快照。
+- 证据：数据库/后端/前端测试日志、12 张修改后真实浏览器截图 + `screenshots/before/` 中 12 张修改前截图、构建日志、MySQL 快照。
 
 ## 3. 复用 C 实现并由 B 验证的内容
 
@@ -29,7 +29,7 @@ B 的数据库对象、两个 FastAPI 接口、两个 Vue 页面均已完成独�
 
 - **数据库**：第一批、第二批全部计划测试及补充场景实际执行；最终一致性 V1/V2/V3/V3b 为 0，基准夹具恢复。
 - **后端接口**：28 项 pytest 通过；真实 uvicorn HTTP 通过；测试库为 `studentms_b_test_20261220`。
-- **前端页面**：Vite 构建成功（1685 modules；Element Plus 主包 >500 kB 的提示不阻断构建）；18 个浏览器场景通过；真实 Chrome 159；页面改号后 MySQL 核验通过。
+- **前端页面**：Vite 构建成功（1685 modules；Element Plus 主包 >500 kB 的提示不阻断构建）；19 个浏览器场景（原有 18 个 + 加载/刷新状态补测）通过；真实 Chrome 159；页面改号后 MySQL 核验通过。
 - **代表证据**：
   - `backend/tests/RUN_RECORD.md`、`backend/tests/logs/pytest_final.txt`
   - `database/tests/RUN_RECORD.md`、`database/tests/logs/`
@@ -62,23 +62,28 @@ B 的数据库对象、两个 FastAPI 接口、两个 Vue 页面均已完成独�
 
 截图只包含 B 测试入口页面和测试数据，不含密码、账号配置、桌面或无关窗口。截图中的深色页头是独立测试入口布局，不是 C 的公共布局。
 
+视觉优化后的页面与 `screenshots/before/` 中的修改前截图一一对应；本次只改 B 两个页面和测试入口的 scoped 样式/测试入口页头，没有修改 C 的公共全局样式。修改前/后对比可作为验收时的效果说明。
+
 ## 6. 尚未完成的公共集成事项
 
 1. 公共 `database/06_create_procedures.sql`：C 的 2 参数结果集版与 B 的 3 参数 OUT 版冲突；必须保留 C 的 `sp_CheckDepartmentCount` 并统一 `sp_ChangeClassID`。
 2. 公共 `Student.ClassID` 外键策略：`ON UPDATE CASCADE / ON DELETE RESTRICT` 尚未获 A/C 批准；公共 `02`/ER 未改，B 的测试迁移不能当公共变更。
 3. C 公共后端合并：`procedure_db.py`、`class_service.change_class_id`、`api/classes.py` 改号路由尚未进入公共分支。
 4. C 公共前端：package/main/App/router/layout/public Axios/基础页面缺失；B 两个页面尚未挂入 C 的正式路由和布局。
-5. 完整系统联调：C 的四个 CRUD、部门核验、B 两个页面、A 公共表结构审批后的迁移、P01~P14/A01~A16 完整矩阵和 P14 入会关联联调尚未完成。
+5. `CheckDepartment.vue` 归属待明确：总表说高级功能页面 B 主责，B 详细任务只写“参与”，C 主责游标 SP/接口；没有明确交接依据，B 本轮不接管。
+6. 完整系统联调：C 的四个 CRUD、部门核验、B 两个页面、A 公共表结构审批后的迁移、P01~P14/A01~A16 完整矩阵和 P14 入会关联联调尚未完成。
 
 ## 7. 交付包结构
 
 交付包 `B成员交付包_20261221` 包含：
 
 - 本说明、测试对应关系、A/C/D 集成清单、06 冲突清单；
+- 正式 Word：[B成员任务需求与开发交接说明.docx](B成员任务需求与开发交接说明.docx)、[B成员老师验收讲解与问答.docx](B成员老师验收讲解与问答.docx)；
+- 视觉优化与修改前/后对比说明：[B视觉优化说明.md](B视觉优化说明.md)；
 - B 的 SQL、测试迁移、基线来源与数据库测试；
 - B 的后端文件、C 框架依赖说明、后端测试；
 - B 的 Vue 页面、advanced.js、测试入口、lockfile 与依赖说明；
-- 测试结果、日志、12 张代表/过程截图；
+- 测试结果、日志、12 张修改后和 12 张修改前截图；
 - 给 A/C/D 的集成说明、转发消息、PR 标题和说明草稿。
 
 不包含：`.env`、密码、虚拟环境、`node_modules`、数据库数据目录、构建/系统缓存和无关桌面内容。

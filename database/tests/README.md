@@ -7,7 +7,7 @@
 - `database/06_create_procedures.sql`：B 的 `sp_ChangeClassID`（第二批；C 的游标过程尚未加入）
 - `database/tests/migrations/`：仅测试库的外键 `ON UPDATE CASCADE` 迁移与回滚（不是公共表结构）
 - 本目录：测试库初始化、夹具、第一批测试、过程顺序测试、并发测试、一致性核验、运行记录
-- **不包含**：`trg_Class_UpdateDept`（本批不实现）、FastAPI 接口、前端页面（尚未开始）
+- **不包含**：`trg_Class_UpdateDept`（本批不实现）、C 主责的 `sp_CheckDepartmentCount` 与部门核验接口、C 的公共前端；B 的两个 FastAPI 接口和两个 Vue 页面已在独立测试入口验证，但不是完整系统集成
 
 ## 2. 实际环境状态（2026-12-20 更新）
 
@@ -15,7 +15,7 @@
 - 安装目录：`D:\MySQL\Server8.0`；数据目录：`D:\MySQL\data`。
 - Windows 服务：`MySQL80`，正在运行，启动类型 Automatic；端口 3306，仅监听 `127.0.0.1`。
 - 测试库 `studentms_b_test_20261220` 已创建；专用测试账号 `b_test` 已创建，仅有测试库级权限，不使用 root 跑日常测试。
-- 第一批 **T01~T13、T20a、T21、T22** 已实际执行通过；第二批 **T14~T19、T20b、T24a/b/c、T25** 及大小写/空格/空班/超长/OUT 失败/并发增删转场景也已实际通过。第三批 B 的两个 FastAPI 接口已在当前分支的 C 框架上通过 28 项接口测试和 live HTTP，详见 `backend/tests/RUN_RECORD.md`。T23 不在本批范围；Vue 页面和完整系统集成未完成。实际结果和日志见 `RUN_RECORD.md` 与 `logs/`。
+- 第一批 **T01~T13、T20a、T21、T22** 已实际执行通过；第二批 **T14~T19、T20b、T24a/b/c、T25** 及大小写/空格/空班/超长/OUT 失败/并发增删转场景也已实际通过。第三批 B 的两个 FastAPI 接口已在当前分支的 C 框架上通过 28 项接口测试和 live HTTP；第四批两个 Vue 页面已在独立测试入口通过构建和 19 个浏览器场景。详见 `backend/tests/RUN_RECORD.md` 与 `frontend/tests/b-pages/RUN_RECORD.md`。T23 不在本批范围；C 公共前端和完整系统集成未完成。实际结果和日志见 `RUN_RECORD.md`、`backend/tests/RUN_RECORD.md`、`frontend/tests/b-pages/RUN_RECORD.md` 与 `logs/`。
 - root 密码已由用户自行设置（未写入仓库/日志）；无密码登录已被拒绝（1045）。以后修改可运行 `D:\MySQL\set_root_password.bat`。
 
 > 首次执行时 `05_create_triggers.sql` 因 binlog + 非 SUPER 账号返回 1419；已在服务器配置 `log_bin_trust_function_creators=1` 并重启，未给测试账号授予 SUPER。详见 `RUN_RECORD.md`。
@@ -146,5 +146,5 @@ mysql --default-character-set=utf8mb4 -u b_test -p studentms_b_test_20261220 < d
 - **第二批已完成并实际通过**：T14~T19、T20b、T24a/b/c、T25；大小写/首尾空格/空班/超长参数/OUT 失败状态；改号与学生新增、转班、删除并发（双连接协调）；第一批回归。证据见 `RUN_RECORD.md` 第 8、9 节和 `logs/`。
 - **公共表结构尚待小组确认**：测试库的 `ON UPDATE CASCADE` 迁移不代表公共表结构已批准；`database/er/StudentMS.sql`、`02_create_tables.sql`、main/develop 未改。
 - **T23 班级改系不在本批范围**；第四个班级改系触发器未实现。
-- B 的两个 Vue 页面已在第四批独立测试入口通过构建和 18 个浏览器场景；但 C 的公共前端仍为空，P01~P14 完整页面矩阵和完整系统集成未完成；C 的公共分支尚未合并 B 改动。
+- B 的两个 Vue 页面已在第四批独立测试入口通过构建和 19 个浏览器场景；但 C 的公共前端仍为空，P01~P14 完整页面矩阵和完整系统集成未完成；C 的公共分支尚未合并 B 改动。
 - root 密码已由用户自行设置并验证无密码登录被拒绝；详见 `RUN_RECORD.md` 第 6 节。不影响测试账号的日常使用。

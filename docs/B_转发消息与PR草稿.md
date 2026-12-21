@@ -4,9 +4,9 @@
 
 B 的交接材料已整理到 `E:\大学文件\B成员交付包_20261221\`（压缩包同名 `.zip`）。
 
-状态：B 的数据库对象、两个 FastAPI 接口、两个 Vue 页面已完成独立验证（数据库第一/二批、后端 28 项、浏览器 18 场景 + 页面改号后 MySQL 核验）；C 的公共前端仍为空，B 的改动尚未合并进公共分支。
+状态：B 的数据库对象、两个 FastAPI 接口、两个 Vue 页面已完成独立验证（数据库第一/二批、后端 28 项、浏览器 19 场景 + 页面改号后 MySQL 核验）；C 的公共前端仍为空，B 的改动尚未合并进公共分支。`CheckDepartment.vue` 归属待明确，本轮没有接管。
 
-请先看 `docs/B_final_integration.md`、`docs/B集成交接清单.md`、`docs/B测试对应关系.md`。当前阻塞公共验收的事项：公共 06 采用 B 的 3 参数 OUT 还是 C 的 2 参数结果集版（推荐 B 版 + 保留 C 的 `sp_CheckDepartmentCount`，需 A/C 确认）、公共外键 `ON UPDATE CASCADE` 是否批准、C 公共前端/路由/Axios 实例补齐、以及完整系统联调。B 没有改公共 06/02、没有 push/merge，也没有把独立测试入口当成正式公共前端。
+请先看 `docs/B成员交付说明.md`、`docs/B成员任务需求与开发交接说明.docx`、`docs/B集成交接清单.md`、`docs/B测试对应关系.md`，演示讲稿在 `docs/B成员老师验收讲解与问答.docx`，视觉前后对比在 `docs/B视觉优化说明.md`。当前阻塞公共验收的事项：公共 06 采用 B 的 3 参数 OUT 还是 C 的 2 参数结果集版（推荐 B 版 + 保留 C 的 `sp_CheckDepartmentCount`，需 A/C 确认）、公共外键 `ON UPDATE CASCADE` 是否批准、C 公共前端/路由/Axios 实例补齐、以及完整系统联调。`CheckDepartment.vue` 归属待明确，B 本轮没有接管。B 没有改公共 06/02、没有 push/merge，也没有把独立测试入口当成正式公共前端。
 
 ## 后续 PR 标题草稿
 
@@ -26,14 +26,14 @@ feat(B): 学会统计/班号修改全栈实现与交接材料（需先统一公�
 
 - 数据库：`v_ClubStudentCount`、三个学生触发器、`sp_ChangeClassID`（3 参数 OUT、过程负责事务、学生行优先锁）、测试库外键迁移/回滚。
 - 后端：`procedure_db.py`、`classes.py` 的改号路由适配、`class_service.change_class_id` 适配；学会统计复用 C 的现有实现。
-- 前端：`ClubStatistics.vue`、`ChangeClass.vue`、`advanced.js`、`frontend/tests/b-pages/` 独立测试入口。
-- 文档：数据库/后端/前端运行记录、测试对应关系、06/外键/前端集成清单。
+- 前端：`ClubStatistics.vue`、`ChangeClass.vue`、`advanced.js`、`frontend/tests/b-pages/` 独立测试入口；两个 B 页面已完成 scoped 视觉优化、统计概览、当前班级/确认人数和成功结果卡。
+- 文档：数据库/后端/前端运行记录、测试对应关系、06/外键/前端集成清单、交接说明、老师验收讲稿、视觉优化说明。
 
 ### 验证
 
 - 数据库：第一批/第二批测试通过（含 T01~T25 及相关补充场景、迁移回滚、并发/OUT/超长）；最终测试库基准夹具恢复，V1/V2/V3/V3b=0。
 - 后端：真实 MySQL 测试库 28 项 pytest 通过；真实 uvicorn HTTP 通过。
-- 前端：独立测试入口构建成功（Vite 1685 modules）；真实 Chrome 18 个场景通过；页面改号后 MySQL 核验通过。
+- 前端：独立测试入口构建成功（Vite 1685 modules）；真实 Chrome 19 个场景通过；页面改号后 MySQL 核验通过。
 
 ### 公共集成阻塞（请 A/C 评审，不要直接合并）
 

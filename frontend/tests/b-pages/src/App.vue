@@ -3,7 +3,7 @@
     <header class="test-header">
       <div class="test-brand">
         <span class="test-brand__name">StudentMS</span>
-        <span class="test-brand__tag">B 页面独立测试入口</span>
+        <span class="test-brand__tag">B独立演示 · 非公共前端</span>
       </div>
       <nav class="test-nav" aria-label="B 页面测试导航">
         <router-link to="/clubs/statistics">学会人数统计</router-link>
@@ -14,7 +14,7 @@
       <router-view />
     </main>
     <footer class="test-footer">
-      独立测试入口，使用真实 B 页面/服务/测试库；不代表 C 公共布局与路由已完成集成。
+      B独立演示（真实后端 + 测试库）；C 公共布局与路由尚未集成，本入口不是正式公共前端。
     </footer>
   </div>
 </template>
@@ -24,7 +24,9 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f4f6f9;
+  background:
+    radial-gradient(900px 430px at 8% 0%, rgba(204, 219, 255, 0.45), transparent 58%),
+    #f4f7fc;
   color: var(--el-text-color-primary);
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -37,8 +39,11 @@
   gap: 16px;
   flex-wrap: wrap;
   padding: 14px 28px;
-  background: #1f2d3d;
+  background:
+    radial-gradient(520px 180px at 85% -20%, rgba(84, 128, 255, 0.22), transparent 65%),
+    linear-gradient(110deg, #18243a, #243756);
   color: #fff;
+  box-shadow: 0 8px 24px rgba(24, 36, 58, 0.14);
 }
 
 .test-brand {
@@ -55,8 +60,13 @@
 }
 
 .test-brand__tag {
-  font-size: 12px;
-  color: #b9c4d0;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c6d3e5;
+  font-size: 11px;
+  letter-spacing: 0.03em;
 }
 
 .test-nav {
@@ -76,7 +86,7 @@
 
 .test-nav a.router-link-active {
   color: #fff;
-  border-bottom-color: #409eff;
+  border-bottom-color: #7fb0ff;
 }
 
 .test-main {

@@ -4,11 +4,11 @@
 - 分支：`feature/b-db-objects`（保留已有提交；未改 main/develop；未 push/merge）
 - 页面：`frontend/src/views/ClubStatistics.vue`、`frontend/src/views/ChangeClass.vue`
 - 验证载体：`frontend/tests/b-pages/` 独立测试入口 + 真实 FastAPI 后端 + 真实 MySQL 测试库；不是 C 公共前端框架
-- **结论：18 个浏览器场景全部通过；B 页面独立验证通过，完整系统未集成。**
+- **结论：19 个浏览器场景全部通过（原 18 个 + 加载/刷新状态补测）；B 页面独立验证通过，完整系统未集成。**
 
 ## 1. 远程与本地检查
 
-- 本地开始测试前 HEAD：`eed084a`，工作树干净；已有 B 数据库/后端成果保留。
+- 上一轮开始测试前 HEAD：`eed084a`；本轮最终复查开始 HEAD：`4e54841`；工作树干净；已有 B 数据库/后端/页面成果保留。
 - 再次 fetch 并核对 GitHub API：
   - `origin/develop` = `788159ecfa10`；
   - `origin/main` = `2f6ef9365886`（PR#6 revert 后 backend 为空）；
@@ -43,7 +43,7 @@
 - 后端：`backend/.venv` 的 Python，uvicorn 127.0.0.1:8010，读仓库根 `.env`（测试库 `studentms_b_test_20261220`）；
 - 前端：Vite preview 127.0.0.1:5173；
 - 浏览器：本机 Chrome 159.0.8154.58，playwright-core 1.66.1，headless；
-- 结果：**18 passed, 0 failed**（见 `logs/browser_summary.txt`、`logs/browser_results.json`、`logs/browser_test.txt`）。
+- 结果：**19 passed, 0 failed**（见 `logs/browser_summary.txt`、`logs/browser_results.json`、`logs/browser_test.txt`）。
 
 覆盖实际通过：
 
@@ -64,7 +64,8 @@
 15. 旧班号不存在（先删除 C04 制造真实陈旧列表，404）；
 16. 改号成功但列表刷新失败：成功结果保留、列表刷新失败单独提示；
 17. 网络超时：显示“结果尚未确认，请刷新核对”，只请求一次、不自动重试；
-18. 600x900 窄窗口可用，页面无横向溢出。
+18. 加载/刷新状态：统计初始加载期间概览不提前出现、按钮禁用、遮罩显示；刷新按钮禁用；班级列表加载期间按钮禁用；
+19. 600x900 窄窗口可用，页面无横向溢出。
 
 成功路径、无学会、旧号不存在、冲突/相同和正常改号均通过真实后端/真实 MySQL；加载失败、列表刷新失败和超时通过 Playwright route 注入 HTTP 500/超时，不使用模拟成功数据。
 
@@ -94,12 +95,21 @@
 
 ## 7. 截图
 
-`screenshots/`：
+`screenshots/`（修改后）与 `screenshots/before/`（修改前）：
 
 - `stats-normal.png`、`stats-stale.png`、`stats-empty.png`、`stats-initial-error.png`、`stats-narrow.png`
 - `change-success.png`、`change-confirm-dialog.png`、`change-conflict.png`、`change-old-missing.png`、`change-list-refresh-failure.png`、`change-uncertain.png`、`change-narrow.png`
+- 修改前后对比和正式接入保留/替换说明见 `docs/B视觉优化说明.md`。
 
-## 8. 明确边界
+## 8. 视觉优化与预览
+
+- 两个页面改为蓝白轻量渐变、卡片/表格/表单/确认/成功结果统一样式，增加真实数据概览（学会总数/空学会/入会人次）、当前班级信息卡、下拉项当前人数和确认框当前人数；技术实现术语已从页面可见文案移除。
+- 样式全部在 B 页面 SFC 的 `scoped` 中；测试入口 `App.vue` 只增加“B独立演示 · 非公共前端”标识和测试页头样式。
+- 修改前截图保存在 `screenshots/before/`；修改后截图在 `screenshots/`；对比说明见 `docs/B视觉优化说明.md`。
+- 真实预览命令：`npm run build` 后执行 `start_preview.ps1`；停止使用 `stop_preview.ps1`。地址：`http://127.0.0.1:5173/clubs/statistics`、`http://127.0.0.1:5173/classes/change-id`。
+- 预览页头标记为“B独立演示 · 非公共前端”；这不是 C 公共前端集成。
+
+## 9. 明确边界
 
 - 这是 **B 页面独立测试入口通过**，不是 C 公共前端已合并，不是完整系统已验收。
 - C 公共前端 package.json/main/App/router/api/index、布局和样式仍未实现；B 页面暂未挂到 C 的正式路由/布局。

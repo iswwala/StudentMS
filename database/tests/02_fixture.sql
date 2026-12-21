@@ -5,7 +5,7 @@
 --      绝对不能在业务库执行。它通过正常的 DELETE/INSERT 触发学生触发器，
 --      不手工修改 Class/Department 的 StudentCount，不做“错误人数修复”。
 --   2. 运行前必须具备：测试库、基线表、v_ClubStudentCount、三个学生触发器。
---   3. 本机当前没有 MySQL，本文件尚未实际执行；见 RUN_RECORD.md。
+--   3. 本文件已在 MySQL 8.0.46 的隔离测试库 studentms_b_test_20261220 实际执行；见 RUN_RECORD.md。
 -- ============================================================
 
 USE `studentms_b_test_20261220`;
