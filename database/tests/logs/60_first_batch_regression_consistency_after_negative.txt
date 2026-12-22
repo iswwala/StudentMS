@@ -1,0 +1,17 @@
+Snapshot	StudentID	StudentName	ClassID
+V4_student	S02	学生二	C01
+V4_student	S03	学生三	C02
+V4_student	S04	学生四	C03
+Snapshot	StudentID	ClubID	JoinYear
+V4_student_club	S02	K01	2024
+V4_student_club	S03	K02	2025
+Snapshot	ID	Cnt
+V5_class	C01	1
+V5_class	C02	1
+V5_class	C03	1
+V5_class	C04	0
+V5_club_view	K01	1
+V5_club_view	K02	1
+V5_club_view	K03	0
+V5_dept	D01	2
+V5_dept	D02	1

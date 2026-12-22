@@ -1,0 +1,22 @@
+[2026-12-21T15:09:26.584Z] Chrome executable: C:\Program Files\Google\Chrome\Application\chrome.exe
+[2026-12-21T15:09:28.136Z] PASS navigation-direct-reload
+[2026-12-21T15:09:29.571Z] PASS statistics-normal-empty-club
+[2026-12-21T15:09:31.926Z] PASS statistics-refresh-failure-keeps-old-data
+[2026-12-21T15:09:33.374Z] PASS statistics-initial-failure-retry
+[2026-12-21T15:09:36.201Z] PASS statistics-no-clubs
+[2026-12-21T15:09:37.899Z] PASS change-class-list-and-search
+[2026-12-21T15:09:39.564Z] PASS change-class-list-failure-retry
+[2026-12-21T15:09:41.619Z] PASS change-validation-empty-and-overlong
+[2026-12-21T15:09:45.236Z] PASS change-confirm-cancel
+[2026-12-21T15:09:49.273Z] PASS change-success-form-update-db-check
+[2026-12-21T15:09:52.601Z] PASS change-double-click-and-request-guard
+[2026-12-21T15:09:56.821Z] PASS change-new-operation-does-not-reuse-result
+[2026-12-21T15:10:00.534Z] PASS change-new-exists
+[2026-12-21T15:10:03.696Z] PASS change-same-id
+[2026-12-21T15:10:07.930Z] PASS change-old-class-missing
+[2026-12-21T15:10:11.056Z] PASS change-old-class-missing-400-doc
+[2026-12-21T15:10:14.483Z] PASS change-success-list-refresh-failure
+[2026-12-21T15:10:17.656Z] PASS change-student-list-refresh-failure
+[2026-12-21T15:10:22.193Z] PASS change-timeout-uncertain-no-auto-retry
+[2026-12-21T15:10:23.988Z] PASS loading-and-refresh-states
+[2026-12-21T15:10:26.035Z] PASS narrow-viewport-usable

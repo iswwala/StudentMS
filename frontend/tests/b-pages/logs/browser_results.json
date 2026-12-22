@@ -1,0 +1,674 @@
+{
+  "web": "http://127.0.0.1:5173",
+  "api": "http://127.0.0.1:8000",
+  "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "passed": 21,
+  "failed": 0,
+  "results": [
+    {
+      "name": "navigation-direct-reload",
+      "passed": true,
+      "extra": {
+        "title": "学会人数统计",
+        "requestUrls": [
+          "http://127.0.0.1:5173/api/clubs/statistics",
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/clubs/statistics",
+          "http://127.0.0.1:5173/api/clubs/statistics"
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "error": "net::ERR_ABORTED"
+        }
+      ],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        }
+      ]
+    },
+    {
+      "name": "statistics-normal-empty-club",
+      "passed": true,
+      "extra": {
+        "rows": [
+          "K01\n\t\n计算机学会\n\t\n2",
+          "K02\n\t\n电子学会\n\t\n1",
+          "K03\n\t\n摄影学会\n\t\n0"
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        }
+      ]
+    },
+    {
+      "name": "statistics-refresh-failure-keeps-old-data",
+      "passed": true,
+      "extra": {
+        "staleRecovered": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        }
+      ]
+    },
+    {
+      "name": "statistics-initial-failure-retry",
+      "passed": true,
+      "extra": {
+        "retryRecovered": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        }
+      ]
+    },
+    {
+      "name": "statistics-no-clubs",
+      "passed": true,
+      "extra": {
+        "emptyState": true,
+        "recovered": true
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        }
+      ]
+    },
+    {
+      "name": "change-class-list-and-search",
+      "passed": true,
+      "extra": {
+        "allOptions": [
+          "C01 · 计算机 · 2024 · 当前 2 人",
+          "C02 · 软件 · 2024 · 当前 1 人",
+          "C03 · 电子 · 2023 · 当前 1 人",
+          "C04 · 通信 · 2023 · 当前 0 人"
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-class-list-failure-retry",
+      "passed": true,
+      "extra": {
+        "retryRecovered": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-validation-empty-and-overlong",
+      "passed": true,
+      "extra": {
+        "frontendValidation": true
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-confirm-cancel",
+      "passed": true,
+      "extra": {
+        "cancelled": true,
+        "postRequests": 0
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-success-form-update-db-check",
+      "passed": true,
+      "extra": {
+        "resultText": "本次修改结果\n成功\n以下为本次提交的班号、系统返回人数与学生列表刷新结果\n改号成功\nC01\n→\nC01R\n\n学生仍属于同一个班，班级和系人数保持不变。\n\n修改后人数\n2人\n受影响学生已按新班号刷新学生列表\nS01\n学生一\nS02\n学生二",
+        "studentRows": [
+          "S01\n学生一",
+          "S02\n学生二"
+        ],
+        "classIdEvents": [
+          {
+            "old_class_id": "C01",
+            "new_class_id": "C01R"
+          }
+        ],
+        "requestUrls": [
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/classes/change-id",
+          "http://127.0.0.1:5173/api/classes?page=1&page_size=1000",
+          "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        ],
+        "db": {
+          "database": "studentms_b_test_20261220",
+          "classes": {
+            "C01R": 2,
+            "C02": 1,
+            "C03": 1,
+            "C04": 0
+          },
+          "departments": {
+            "D01": 3,
+            "D02": 1
+          },
+          "clubs": {
+            "K01": 2,
+            "K02": 1,
+            "K03": 0
+          },
+          "students": {
+            "S01": {
+              "class_id": "C01R"
+            },
+            "S02": {
+              "class_id": "C01R"
+            },
+            "S03": {
+              "class_id": "C02"
+            },
+            "S04": {
+              "class_id": "C03"
+            }
+          },
+          "memberships": [
+            {
+              "student_id": "S01",
+              "club_id": "K01"
+            },
+            {
+              "student_id": "S02",
+              "club_id": "K01"
+            },
+            {
+              "student_id": "S03",
+              "club_id": "K02"
+            }
+          ],
+          "triggers": 3,
+          "procedure_count": 1,
+          "fk": {
+            "update_rule": "CASCADE",
+            "delete_rule": "RESTRICT"
+          },
+          "consistency": {
+            "v1_class_mismatches": 0,
+            "v2_dept_mismatches": 0,
+            "v3_club_mismatches": 0,
+            "v3b_missing_clubs": 0
+          }
+        },
+        "postRequests": 1
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-double-click-and-request-guard",
+      "passed": true,
+      "extra": {
+        "postRequests": 1
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-new-operation-does-not-reuse-result",
+      "passed": true,
+      "extra": {
+        "staleResultCleared": true
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-new-exists",
+      "passed": true,
+      "extra": {
+        "error": "班号修改失败\n\n新班号已存在"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
+      "name": "change-same-id",
+      "passed": true,
+      "extra": {
+        "error": "班号修改失败\n\n新旧班号不能相同"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
+      "name": "change-old-class-missing",
+      "passed": true,
+      "extra": {
+        "error": "班号修改失败\n\n班级不存在"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
+      "name": "change-old-class-missing-400-doc",
+      "passed": true,
+      "extra": {
+        "error": "班号修改失败\n\n旧班号不存在",
+        "legacy400Compatible": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
+      "name": "change-success-list-refresh-failure",
+      "passed": true,
+      "extra": {
+        "successKept": true,
+        "refreshRecovered": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-student-list-refresh-failure",
+      "passed": true,
+      "extra": {
+        "successKept": true,
+        "studentRefreshRecovered": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/students?class_id=C01R&page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "change-timeout-uncertain-no-auto-retry",
+      "passed": true,
+      "extra": {
+        "uncertain": true,
+        "postRequests": 1
+      },
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_TIMED_OUT"
+      ],
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id",
+          "error": "net::ERR_TIMED_OUT"
+        }
+      ],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:5173/api/classes/change-id"
+        }
+      ]
+    },
+    {
+      "name": "loading-and-refresh-states",
+      "passed": true,
+      "extra": {
+        "statsLoading": true,
+        "refreshDisabled": true,
+        "classListLoading": true
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    },
+    {
+      "name": "narrow-viewport-usable",
+      "passed": true,
+      "extra": {
+        "narrow": true
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "apiRequests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/clubs/statistics"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:5173/api/classes?page=1&page_size=1000"
+        }
+      ]
+    }
+  ],
+  "baseDb": {
+    "database": "studentms_b_test_20261220",
+    "classes": {
+      "C01": 2,
+      "C02": 1,
+      "C03": 1,
+      "C04": 0
+    },
+    "departments": {
+      "D01": 3,
+      "D02": 1
+    },
+    "clubs": {
+      "K01": 2,
+      "K02": 1,
+      "K03": 0
+    },
+    "students": {
+      "S01": {
+        "class_id": "C01"
+      },
+      "S02": {
+        "class_id": "C01"
+      },
+      "S03": {
+        "class_id": "C02"
+      },
+      "S04": {
+        "class_id": "C03"
+      }
+    },
+    "memberships": [
+      {
+        "student_id": "S01",
+        "club_id": "K01"
+      },
+      {
+        "student_id": "S02",
+        "club_id": "K01"
+      },
+      {
+        "student_id": "S03",
+        "club_id": "K02"
+      }
+    ],
+    "triggers": 3,
+    "procedure_count": 1,
+    "fk": {
+      "update_rule": "CASCADE",
+      "delete_rule": "RESTRICT"
+    },
+    "consistency": {
+      "v1_class_mismatches": 0,
+      "v2_dept_mismatches": 0,
+      "v3_club_mismatches": 0,
+      "v3b_missing_clubs": 0
+    }
+  }
+}

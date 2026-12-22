@@ -1,0 +1,3 @@
+GET /api/health => 200 {"code": 200, "message": "success", "data": {"status": "ok"}}
+GET /api/clubs/statistics => 200 {"code": 200, "message": "success", "data": [{"club_id": "K01", "club_name": "计算机学会", "student_count": 2}, {"club_id": "K02", "club_name": "电子学会", "student_count": 1}, {"club_id": "K03", "club_name": "摄影学会", "student_count": 0}]}
+POST /api/classes/change-id => 200 {"code": 200, "message": "success", "data": {"student_count": 2}}

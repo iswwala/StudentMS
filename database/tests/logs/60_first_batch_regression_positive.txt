@@ -1,0 +1,48 @@
+ClubID	ClubName	T01_K03_StudentCount
+K03	摄影学会	0
+ClubID	ClubName	T02_K02_StudentCount
+K02	电子学会	1
+ClubID	ClubName	T03_K01_StudentCount
+K01	计算机学会	2
+ClassID	T04_C02_Expected2
+C02	2
+DeptID	T04_D01_Expected4
+D01	4
+ClassID	T05_C03_Expected0
+C03	0
+DeptID	T05_D02_Expected0
+D02	0
+ClassID	T06_ClassCount
+C01	3
+C02	0
+DeptID	T06_D01_Expected3
+D01	3
+ClassID	T07_ClassCount
+C01	3
+C03	0
+DeptID	T07_DeptCount
+D01	4
+D02	0
+ClassID	T08_C01_Expected2
+C01	2
+DeptID	T08_D01_Expected3
+D01	3
+ClassID	T09_C01_Expected2
+C01	2
+DeptID	T09_D01_Expected3
+D01	3
+T20a_S05_MustBe0
+0
+StudentID	T20a_S04_MustStillC03
+S04	C03
+ClassID	T20a_ClassCount
+C01	2
+C02	1
+C03	1
+DeptID	T20a_DeptCount
+D01	3
+D02	1
+ClubID	ClubName	T21_K01_Expected0
+K01	计算机学会	0
+T21_K01_ClubStillExists
+1

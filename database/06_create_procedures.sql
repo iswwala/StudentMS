@@ -1,173 +1,148 @@
 -- ============================================================
--- 06_create_procedures.sql
--- 存储过程：
---   sp_ChangeClassID        班号修改（输入旧班号、新班号，修改相关表中的班号并返回该班人数）
---   sp_CheckDepartmentCount 系人数核验（使用游标遍历系表，发现不一致时自动修正并返回差异）
--- 执行前请先选中 student_management 数据库
+-- B 成员：班号修改存储过程（本文件当前仅含 B 的 sp_ChangeClassID）
+-- 若 C 后续需要加入 sp_CheckDepartmentCount，请在本文件末尾追加，
+-- 不要覆盖本段；也可由 C 使用独立文件承载其游标过程。
+--
+-- 语义：同一个班修改班号（rename），不是把学生转到另一个已有班级。
+-- 依赖：测试库中已将 Student.ClassID 外键的 ON UPDATE 调整为 CASCADE
+--       （仅测试迁移，公共表结构仍待小组确认）。
+-- 事务：由存储过程负责 START TRANSACTION / COMMIT / ROLLBACK。
+--       后端未来必须用 AUTOCOMMIT 连接调用，不能再包一层显式事务。
 -- ============================================================
 
--- ------------------------------------------------------------
--- 前置约束准备：给 Student.ClassID 外键加上 ON UPDATE CASCADE（级联更新）
---
--- 原因：MySQL 中父表主键被引用时，直接 UPDATE Class.ClassID 会被外键约束拒绝。
--- 组内《实施方案与协作规范》3.4 第 7 条允许“班号修改采用明确的级联更新策略”，
--- 因此这里把 Student.ClassID -> Class.ClassID 的外键重建为 ON UPDATE CASCADE：
---   修改 Class 主键时，Student 表中的班号自动同步；
---   并且 MySQL 的级联更新不会触发 Student 表上的触发器，人数不会重复计算。
---
--- 注意：此语句会修改外键定义，执行前需与负责数据库设计的成员确认，
---       并同步修改 02_create_tables.sql 中的外键定义。
--- 下面语句会自动查出当前外键名再重建（可重复执行）。
--- ------------------------------------------------------------
-SET @fk_name := (
-    SELECT CONSTRAINT_NAME
-      FROM information_schema.KEY_COLUMN_USAGE
-     WHERE TABLE_SCHEMA = DATABASE()
-       AND TABLE_NAME = 'Student'
-       AND COLUMN_NAME = 'ClassID'
-       AND REFERENCED_TABLE_NAME = 'Class'
-     LIMIT 1
-);
-SET @fk_name := IFNULL(@fk_name, 'Student_ibfk_1');
-SET @sql := CONCAT('ALTER TABLE `Student` DROP FOREIGN KEY `', @fk_name, '`');
-PREPARE stmt_drop_fk FROM @sql;
-EXECUTE stmt_drop_fk;
-DEALLOCATE PREPARE stmt_drop_fk;
-
-ALTER TABLE `Student`
-    ADD CONSTRAINT `fk_student_class`
-    FOREIGN KEY (`ClassID`) REFERENCES `Class` (`ClassID`)
-    ON UPDATE CASCADE;
+DROP PROCEDURE IF EXISTS sp_ChangeClassID;
 
 DELIMITER $$
 
--- ------------------------------------------------------------
--- sp_ChangeClassID：修改班号并返回该班人数
---   输入：p_OldClassID 旧班号，p_NewClassID 新班号
---   处理：校验 -> 统计旧班人数 -> 修改 Class 主键（Student.ClassID 由外键级联同步更新）-> 提交 -> 返回人数
---   返回：一个结果集，列名 student_count
--- ------------------------------------------------------------
-DROP PROCEDURE IF EXISTS sp_ChangeClassID$$
 CREATE PROCEDURE sp_ChangeClassID(
-    IN p_OldClassID VARCHAR(20),
-    IN p_NewClassID VARCHAR(20)
+    IN p_OldClassID VARCHAR(64),
+    IN p_NewClassID VARCHAR(64),
+    OUT p_StudentCount INT
 )
 BEGIN
-    DECLARE v_student_count INT DEFAULT 0;
+    DECLARE v_OldRow VARCHAR(64) DEFAULT NULL;
+    DECLARE v_NotFound TINYINT DEFAULT 0;
+    DECLARE v_BeforeCount INT DEFAULT 0;
+    DECLARE v_AfterCount INT DEFAULT 0;
+    DECLARE v_OldDeptID VARCHAR(20);
+    DECLARE v_OldMajor VARCHAR(100);
+    DECLARE v_OldYear INT;
+    DECLARE v_OldClassCount INT;
+    DECLARE v_NewExists INT DEFAULT 0;
+    DECLARE v_NewMatch INT DEFAULT 0;
 
-    -- 出现任何 SQL 异常（包括下面的 SIGNAL）：回滚事务，并把错误继续抛给调用方
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_NotFound = 1;
+
+    -- 并发下新班号被其他事务先占用时，唯一键冲突映射为业务错误。
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_NEW_CLASS_EXISTS';
+    END;
+
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
         RESIGNAL;
     END;
 
-    IF p_OldClassID IS NULL OR TRIM(p_OldClassID) = ''
-       OR p_NewClassID IS NULL OR TRIM(p_NewClassID) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '旧班号和新班号不能为空';
+    -- 失败时调用方不得把旧 OUT 值当成本次结果；先清空。
+    SET p_StudentCount = NULL;
+
+    SET p_OldClassID = TRIM(p_OldClassID);
+    SET p_NewClassID = TRIM(p_NewClassID);
+
+    IF p_OldClassID IS NULL OR p_OldClassID = ''
+       OR p_NewClassID IS NULL OR p_NewClassID = ''
+       OR CHAR_LENGTH(p_OldClassID) > 20
+       OR CHAR_LENGTH(p_NewClassID) > 20 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_INVALID_CLASS_ID';
     END IF;
 
+    -- 使用列的排序规则比较；在 utf8mb4_0900_ai_ci 下 C01 与 c01 视为同一标识符。
     IF p_OldClassID = p_NewClassID THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '新班号不能与旧班号相同';
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_SAME_CLASS_ID';
     END IF;
 
     START TRANSACTION;
 
-    -- 1. 检查旧班号是否存在
-    IF NOT EXISTS (SELECT 1 FROM `Class` WHERE ClassID = p_OldClassID) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '旧班号不存在';
+    -- 0) 先锁定旧班的学生行，再锁班级行。
+    --    学生触发器的加锁顺序是 Student -> Class；若先锁 Class 再级联 Student，
+    --    会与并发删除/转班（Student -> Class）形成死锁。此顺序已用双连接测试验证。
+    SELECT COUNT(*) INTO v_BeforeCount
+    FROM Student
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
+
+    -- 1) 锁定旧班行（当前读），保存旧行属性；同一旧班号的并发改号在此串行化。
+    SET v_NotFound = 0;
+    SELECT ClassID, DeptID, MajorName, EnrollmentYear, StudentCount
+      INTO v_OldRow, v_OldDeptID, v_OldMajor, v_OldYear, v_OldClassCount
+    FROM Class
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
+
+    IF v_NotFound = 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_OLD_CLASS_NOT_FOUND';
     END IF;
 
-    -- 2. 检查新班号是否已被占用
-    IF EXISTS (SELECT 1 FROM `Class` WHERE ClassID = p_NewClassID) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '新班号已存在';
+    -- 2) 友好的新班号冲突检查；真正的并发权威判据仍是主键唯一约束（1062）。
+    SELECT COUNT(*) INTO v_NewExists
+    FROM Class
+    WHERE ClassID = p_NewClassID;
+
+    IF v_NewExists > 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_NEW_CLASS_EXISTS';
     END IF;
 
-    -- 3. 获取旧班级对应的学生人数
-    SELECT COUNT(*) INTO v_student_count
-      FROM Student
-     WHERE ClassID = p_OldClassID;
+    -- 3) 执行改号；学生 ClassID 由测试库中的 ON UPDATE CASCADE 跟随。
+    UPDATE Class
+    SET ClassID = p_NewClassID
+    WHERE ClassID = p_OldClassID;
 
-    -- 4. 修改班级主键；Student.ClassID 由外键 ON UPDATE CASCADE 自动同步修改
-    --    （级联更新不触发触发器，所以班级 / 系人数保持不变）
-    UPDATE `Class`
-       SET ClassID = p_NewClassID
-     WHERE ClassID = p_OldClassID;
+    -- 4) 当前读复核旧行已消失（旧行曾由本事务加锁，不能被其他事务悄悄删除/改号）。
+    SET v_NotFound = 0;
+    SELECT ClassID INTO v_OldRow
+    FROM Class
+    WHERE ClassID = p_OldClassID
+    FOR UPDATE;
 
-    -- 5. 提交事务
+    IF v_NotFound = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_UPDATE_NOT_APPLIED';
+    END IF;
+
+    -- 5) 复核新行存在且属性与旧行一致；不使用“新班号存在”单独证明成功。
+    SELECT COUNT(*) INTO v_NewMatch
+    FROM Class
+    WHERE ClassID = p_NewClassID
+      AND DeptID = v_OldDeptID
+      AND MajorName = v_OldMajor
+      AND EnrollmentYear = v_OldYear
+      AND StudentCount = v_OldClassCount;
+
+    IF v_NewMatch <> 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_RENAME_VERIFY_FAILED';
+    END IF;
+
+    -- 6) 人数核验并返回实际学生数。
+    SELECT COUNT(*) INTO v_AfterCount
+    FROM Student
+    WHERE ClassID = p_NewClassID;
+
+    IF v_AfterCount <> v_BeforeCount THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'B_RENAME_COUNT_MISMATCH';
+    END IF;
+
+    SET p_StudentCount = v_AfterCount;
     COMMIT;
-
-    -- 6. 返回该班人数
-    SELECT v_student_count AS student_count;
-END$$
-
--- ------------------------------------------------------------
--- sp_CheckDepartmentCount：使用游标核验并修正系人数
---   处理：声明游标遍历 Department 每一条记录，比较 Department.StudentCount 与
---         通过 Class、Student 关联统计出的实际人数；不一致时更新并记录差异。
---   返回：仅包含“存在差异并被修正”的系，列：
---         dept_id（系号）、dept_name（系名）、original_count（原人数）、actual_count（实际人数）
---   说明：不修改任何数据时返回空结果集。
--- ------------------------------------------------------------
-DROP PROCEDURE IF EXISTS sp_CheckDepartmentCount$$
-CREATE PROCEDURE sp_CheckDepartmentCount()
-BEGIN
-    DECLARE v_done INT DEFAULT 0;
-    DECLARE v_dept_id VARCHAR(20);
-    DECLARE v_dept_name VARCHAR(100);
-    DECLARE v_original_count INT;
-    DECLARE v_actual_count INT;
-
-    -- 游标：遍历系表中的每一个系
-    DECLARE cur_dept CURSOR FOR
-        SELECT DeptID, DeptName, StudentCount FROM Department;
-
-    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
-
-    DROP TEMPORARY TABLE IF EXISTS tmp_dept_diff;
-    CREATE TEMPORARY TABLE tmp_dept_diff (
-        DeptID VARCHAR(20),
-        DeptName VARCHAR(100),
-        OriginalCount INT,
-        ActualCount INT
-    );
-
-    OPEN cur_dept;
-
-    read_loop: LOOP
-        FETCH cur_dept INTO v_dept_id, v_dept_name, v_original_count;
-        IF v_done = 1 THEN
-            LEAVE read_loop;
-        END IF;
-
-        -- 通过 班级 -> 学生 统计该系实际学生人数（没有班级 / 没有学生的系为 0）
-        SELECT COUNT(s.StudentID) INTO v_actual_count
-          FROM `Class` c
-          LEFT JOIN Student s ON s.ClassID = c.ClassID
-         WHERE c.DeptID = v_dept_id;
-
-        IF v_original_count <> v_actual_count THEN
-            -- 不一致：自动修正系人数，并记录差异
-            UPDATE Department
-               SET StudentCount = v_actual_count
-             WHERE DeptID = v_dept_id;
-
-            INSERT INTO tmp_dept_diff (DeptID, DeptName, OriginalCount, ActualCount)
-            VALUES (v_dept_id, v_dept_name, v_original_count, v_actual_count);
-        END IF;
-    END LOOP;
-
-    CLOSE cur_dept;
-
-    -- 返回存在差异的系号、系名、原人数和实际人数
-    SELECT DeptID        AS dept_id,
-           DeptName      AS dept_name,
-           OriginalCount AS original_count,
-           ActualCount   AS actual_count
-      FROM tmp_dept_diff
-     ORDER BY DeptID;
-
-    DROP TEMPORARY TABLE IF EXISTS tmp_dept_diff;
 END$$
 
 DELIMITER ;

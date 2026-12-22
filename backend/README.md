@@ -1,5 +1,7 @@
 # StudentMS 后端（FastAPI + SQLAlchemy + MySQL）
 
+> **B 第三批集成说明（2026-12-20）**：本 README 来自 C 的远程 `origin/develop`（788159e）。B 分支的 `sp_ChangeClassID` 是第二批确定的 **3 参数（2 IN + 1 OUT）版本**；C 的远程 `database/06_create_procedures.sql` 目前还是 2 参数、结果集版本，两边的 06 尚未合并/统一。合并公共数据库脚本时必须协调，不能直接覆盖。B 的接口测试与运行命令见 `backend/tests/README.md`，集成差异见 `docs/B_third_batch_integration.md`。
+
 本文档说明后端如何配置、启动和测试。**前端对接要求与接口文档见 `docs/API_Documentation.md`**（所有接口路径、字段、返回格式以该文档为准）。
 
 ## 1. 环境要求
@@ -26,7 +28,7 @@ CREATE DATABASE IF NOT EXISTS student_management DEFAULT CHARACTER SET utf8mb4;
 
 - `04_create_views.sql` 创建学会人数统计视图 `v_ClubStudentCount`；
 - `05_create_triggers.sql` 创建学生新增 / 删除 / 转班的人数维护触发器；
-- `06_create_procedures.sql` 创建存储过程 `sp_ChangeClassID`、`sp_CheckDepartmentCount`，并会给 `Student.ClassID` 外键加上 `ON UPDATE CASCADE`（**需先与负责数据库的成员确认，并同步写入 `02_create_tables.sql`**）；
+- B 分支当前的 `database/06_create_procedures.sql` 只有 B 的 3 参数 OUT 版 `sp_ChangeClassID`；C 的 `sp_CheckDepartmentCount` 尚需由 C 追加合并。测试库的 `Student.ClassID ON UPDATE CASCADE` 目前通过 `database/tests/migrations/` 的**测试迁移**实现，公共 `02_create_tables.sql` 尚未修改，仍需 A/C 批准；
 - 可选：执行 `07_test.sql` 按注释中的“期望结果”验证视图、触发器、存储过程；
 - 注意：`StudentCount` 由触发器维护。如果 `03_insert_data.sql` 在 `05_create_triggers.sql` 之前执行，数据脚本里的 `StudentCount` 必须与插入的学生数一致；否则请改为先执行 `04/05/06` 再执行 `03`（触发器会从 0 自动累加人数）。
 
@@ -88,7 +90,7 @@ backend/
 
 - 所有接口统一 `/api` 前缀，统一返回 `{code, message, data}`：
   - 成功：HTTP 200，`{"code": 200, "message": "success", "data": ...}`；
-  - 失败：HTTP 400 / 404 / 500，`{"code": 同一状态码, "message": "中文提示", "data": null}`。
+  - 失败：HTTP 400 / 404 / 409 / 500，`{"code": 同一状态码, "message": "中文提示", "data": null}`。B 当前班号修改实现把旧班号不存在映射为 404、新班号冲突/并发死锁或锁等待映射为 409；公共 API 文档 v1.0 目前仍将旧班号不存在/新班号已存在列为 400，**该差异待 C 确认，B 未单方面改公共文档**。前端已兼容 400/404/409。
 - 列表接口统一支持 `page`、`page_size`（1~1000，默认 10）、`keyword`，返回 `data: {total, items}`。
 - 字段名统一小写加下划线（`student_id`、`dept_id`…），编号为字符串，人数类字段为数字。
 - 完整接口清单、请求体、响应示例、错误提示见 `docs/API_Documentation.md`。
@@ -106,7 +108,7 @@ backend/
 2. **删除学生 / 学会**：`Student_Club` 外键没有级联删除，删除学生或学会时后端在同一事务中先删除对应入会记录，再删除主记录。
 3. **修改班级所属系**：当班级里还有学生时禁止修改 `dept_id`（返回 400“该班级还有学生，不能修改所属系”），避免系人数失真。
 4. **学会人数统计**：`GET /api/clubs/statistics` 直接查询视图 `v_ClubStudentCount`（`LEFT JOIN` + `COUNT(sc.StudentID)`，没有学生的学会显示 0）。
-5. **班号修改**：`POST /api/classes/change-id` 调用 `sp_ChangeClassID`，过程内校验旧班号存在、新班号未占用，使用事务，修改 `Class.ClassID` 后 `Student.ClassID` 由外键级联同步；过程用 `SIGNAL SQLSTATE '45000'` 抛出的中文错误被全局异常处理器转成 HTTP 400。
+5. **班号修改**：`POST /api/classes/change-id` 使用 AUTOCOMMIT 连接调用 B 的 3 参数 `sp_ChangeClassID(IN 旧班号, IN 新班号, OUT 人数)`；过程自行负责事务，修改 `Class.ClassID` 后 `Student.ClassID` 由外键级联同步。B 接口服务清空 OUT、只在成功后于同一连接读取，并把过程错误映射为 400/404/409/500；不泄露原始 SQL，不自动重试。当前状态码差异见上一节，最终约定由 C 确认后同步公共文档。
 6. **系人数核验**：`POST /api/departments/check-count` 调用游标存储过程 `sp_CheckDepartmentCount`，返回被修正的系列表（无差异时为空数组）。
 7. **名称以字母开头**：请求体字段名全部与 `docs/API_Documentation.md` 一致，前端无需做字段转换。
 

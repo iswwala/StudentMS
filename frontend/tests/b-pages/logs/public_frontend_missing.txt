@@ -1,0 +1,16 @@
+0	frontend/README.md
+0	frontend/package.json
+0	frontend/src/App.vue
+0	frontend/src/api/index.js
+0	frontend/src/main.js
+0	frontend/src/router/index.js
+0	frontend/src/views/CheckDepartment.vue
+0	frontend/src/views/ClassView.vue
+0	frontend/src/views/ClubView.vue
+0	frontend/src/views/Dashboard.vue
+0	frontend/src/views/DepartmentView.vue
+0	frontend/src/views/StudentView.vue
+0	frontend/vite.config.js
+16167	frontend/src/views/ClubStatistics.vue
+34808	frontend/src/views/ChangeClass.vue
+6605	frontend/src/api/advanced.js

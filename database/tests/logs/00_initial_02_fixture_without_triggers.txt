@@ -1,0 +1,19 @@
+Kind	ID	Cnt
+baseline_class	C01	0
+baseline_class	C02	0
+baseline_class	C03	0
+baseline_class	C04	0
+Kind	ID	Cnt
+baseline_dept	D01	0
+baseline_dept	D02	0
+Kind	ID	Cnt
+baseline_club_view	K01	2
+baseline_club_view	K02	1
+baseline_club_view	K03	0
+CheckName	ClassID	StoredCount	ActualCount
+V1_class_count_mismatch	C01	0	2
+V1_class_count_mismatch	C02	0	1
+V1_class_count_mismatch	C03	0	1
+CheckName	DeptID	StoredCount	ActualCount
+V2_dept_count_mismatch	D01	0	3
+V2_dept_count_mismatch	D02	0	1

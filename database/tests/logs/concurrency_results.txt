@@ -1,0 +1,86 @@
+
+=== T24a same old -> different new ===
+[0.02s] H: barrier transaction started; locking 'C01'
+[0.87s] A started; [0.87s] B started
+[2.07s] A blocked_at_barrier=True; B blocked_at_barrier=True
+[5.06s] H finished exit=0; output='C01\r\n0' err=''
+[5.07s] A finished exit=0; output='2' err=''
+[5.07s] B finished exit=0; output='NULL' err='ERROR 1644 (45000) at line 1: B_OLD_CLASS_NOT_FOUND'
+consistency v1,v2,v3,v3b,trigger_count = [0, 0, 0, 0, 3]
+check exactly one of C01A/C01B exists: got='1' expected=1
+check C01 gone: got='0' expected=0
+check two students in renamed class: got='2' expected=2
+check D01 still 3: got='3' expected=3
+check K01 still 2: got='2' expected=2
+
+=== T24b same old -> same new ===
+[0.02s] H: barrier transaction started; locking 'C01'
+[0.87s] A started; [0.87s] B started
+[2.07s] A blocked_at_barrier=True; B blocked_at_barrier=True
+[5.07s] H finished exit=0; output='C01\r\n0' err=''
+[5.08s] A finished exit=0; output='2' err=''
+[5.08s] B finished exit=0; output='NULL' err='ERROR 1644 (45000) at line 1: B_OLD_CLASS_NOT_FOUND'
+consistency v1,v2,v3,v3b,trigger_count = [0, 0, 0, 0, 3]
+check C01R exists: got='1' expected=1
+check C01 gone: got='0' expected=0
+check two students in C01R: got='2' expected=2
+check K01 still 2: got='2' expected=2
+
+=== T24c different old -> same new ===
+[0.02s] H: barrier transaction started; locking 'C01','C02'
+[0.87s] A started; [0.87s] B started
+[2.07s] A blocked_at_barrier=True; B blocked_at_barrier=True
+[5.07s] H finished exit=0; output='C01\r\nC02\r\n0' err=''
+[5.08s] A finished exit=0; output='NULL' err='ERROR 1644 (45000) at line 1: B_NEW_CLASS_EXISTS'
+[5.08s] B finished exit=0; output='1' err=''
+consistency v1,v2,v3,v3b,trigger_count = [0, 0, 0, 0, 3]
+check C09 exists exactly once: got='1' expected=1
+check exactly one old class remains: got='1' expected=1
+check all four students remain: got='4' expected=4
+check D01 still 3: got='3' expected=3
+check K01 still 2: got='2' expected=2
+
+=== concurrent: rename C01 and INSERT S05 into C01 ===
+[0.02s] H: barrier transaction started; locking 'C01'
+[0.87s] A started; [0.87s] B started
+[2.07s] A blocked_at_barrier=True; B blocked_at_barrier=True
+[5.07s] H finished exit=0; output='C01\r\n0' err=''
+[5.08s] A finished exit=0; output='2' err=''
+[5.08s] B finished exit=0; output='B_INSERT_ATTEMPT_DONE' err='ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`studentms_b_test_20261220`.`student`, CONSTRAINT `fk_student_class_test` FOREIGN KEY (`ClassID`) REFERENCES `class` (`ClassID`) ON DELETE RESTRICT ON UPDATE CASCADE)'
+consistency v1,v2,v3,v3b,trigger_count = [0, 0, 0, 0, 3]
+check C01 gone: got='0' expected=0
+check C01R exists: got='1' expected=1
+check S05 absent or in C01R: got='0' expected=0
+check C01R student count 2 or 3: got='1' expected=1
+check D01 count 3 or 4: got='1' expected=1
+
+=== concurrent: rename C01 and transfer S03 C02->C01 ===
+[0.02s] H: barrier transaction started; locking 'C01'
+[0.87s] A started; [0.87s] B started
+[2.07s] A blocked_at_barrier=True; B blocked_at_barrier=True
+[5.07s] H finished exit=0; output='C01\r\n0' err=''
+[5.08s] A finished exit=0; output='2' err=''
+[5.08s] B finished exit=0; output='B_TRANSFER_ATTEMPT_DONE' err='ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`studentms_b_test_20261220`.`student`, CONSTRAINT `fk_student_class_test` FOREIGN KEY (`ClassID`) REFERENCES `class` (`ClassID`) ON DELETE RESTRICT ON UPDATE CASCADE)'
+consistency v1,v2,v3,v3b,trigger_count = [0, 0, 0, 0, 3]
+check C01 gone: got='0' expected=0
+check C01R exists: got='1' expected=1
+check C01R count 2 or 3: got='1' expected=1
+check C02 count 0 or 1: got='1' expected=1
+check C01R + C02 = 3 students: got='3' expected=3
+
+=== concurrent: rename C01 and DELETE S02 (with membership cleanup) ===
+[0.02s] H: barrier transaction started; locking 'C01'
+[0.87s] A started; [0.87s] B started
+[2.07s] A blocked_at_barrier=True; B blocked_at_barrier=True
+[5.07s] H finished exit=0; output='C01\r\n0' err=''
+[5.07s] A finished exit=0; output='2' err=''
+[5.07s] B finished exit=0; output='B_DELETE_ATTEMPT_DONE' err=''
+consistency v1,v2,v3,v3b,trigger_count = [0, 0, 0, 0, 3]
+check C01 gone: got='0' expected=0
+check C01R exists: got='1' expected=1
+check S02 deleted: got='0' expected=0
+check C01R has 1 student: got='1' expected=1
+check D01 has 2 students: got='2' expected=2
+check K01 has 1 member: got='1' expected=1
+
+final fixture reset done

@@ -1,0 +1,37 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- E:\大学文件\StudentMS\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\大学文件\StudentMS\backend
+plugins: anyio-4.16.0
+collecting ... collected 28 items
+
+tests/test_b_advanced_api.py::test_statistics_normal_and_empty_club PASSED [  3%]
+tests/test_b_advanced_api.py::test_statistics_no_clubs PASSED            [  7%]
+tests/test_b_advanced_api.py::test_statistics_database_error PASSED      [ 10%]
+tests/test_b_advanced_api.py::test_statistics_static_route_not_captured PASSED [ 14%]
+tests/test_b_advanced_api.py::test_change_nonempty_class PASSED          [ 17%]
+tests/test_b_advanced_api.py::test_change_empty_class PASSED             [ 21%]
+tests/test_b_advanced_api.py::test_change_old_missing PASSED             [ 25%]
+tests/test_b_advanced_api.py::test_change_new_conflict PASSED            [ 28%]
+tests/test_b_advanced_api.py::test_change_same_and_case_equivalent PASSED [ 32%]
+tests/test_b_advanced_api.py::test_change_duplicate_requests PASSED      [ 35%]
+tests/test_b_advanced_api.py::test_change_case_and_leading_trailing_spaces PASSED [ 39%]
+tests/test_b_advanced_api.py::test_consecutive_different_requests PASSED [ 42%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload0] PASSED [ 46%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload1] PASSED [ 50%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload2] PASSED [ 53%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload3] PASSED [ 57%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload4] PASSED [ 60%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload5] PASSED [ 64%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload6] PASSED [ 67%]
+tests/test_b_advanced_api.py::test_change_validation_errors[payload7] PASSED [ 71%]
+tests/test_b_advanced_api.py::test_change_missing_body PASSED            [ 75%]
+tests/test_b_advanced_api.py::test_procedure_failure_rolls_back_and_does_not_leak PASSED [ 78%]
+tests/test_b_advanced_api.py::test_deadlock_maps_to_conflict_without_auto_retry[1213-40001-B_TEST_DEADLOCK] PASSED [ 82%]
+tests/test_b_advanced_api.py::test_deadlock_maps_to_conflict_without_auto_retry[1205-41000-B_TEST_LOCK_WAIT] PASSED [ 85%]
+tests/test_b_advanced_api.py::test_failed_call_does_not_use_old_out_value PASSED [ 89%]
+tests/test_b_advanced_api.py::test_direct_service_overlong_values_map_explicitly PASSED [ 92%]
+tests/test_b_advanced_api.py::test_same_connection_continues_after_call PASSED [ 96%]
+tests/test_b_advanced_api.py::test_pool_reuse_resets_transaction_and_isolation PASSED [100%]
+
+======================= 28 passed, 2 warnings in 3.17s ========================

@@ -1,8 +1,10 @@
 """班级管理接口（/api/classes）。"""
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.procedure_db import get_procedure_connection
 from app.response import success
 from app.schemas.class_info import (
     ChangeClassRequest,
@@ -35,8 +37,13 @@ def list_classes(
     response_model=ApiResponse[ChangeClassResult],
     summary="修改班号（调用存储过程 sp_ChangeClassID）",
 )
-def change_class_id(payload: ChangeClassRequest, db: Session = Depends(get_db)):
-    return success(class_service.change_class_id(db, payload.old_class_id, payload.new_class_id))
+def change_class_id(
+    payload: ChangeClassRequest,
+    conn: Connection = Depends(get_procedure_connection),
+):
+    return success(
+        {"student_count": class_service.change_class_id(conn, payload.old_class_id, payload.new_class_id)}
+    )
 
 
 @router.get("/{class_id}", response_model=ApiResponse[ClassOut], summary="查询班级详情")

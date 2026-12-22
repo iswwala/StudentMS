@@ -1,0 +1,22 @@
+cur_user	current_db	version
+b_test@127.0.0.1	studentms_b_test_20261220	8.0.46
+CONSTRAINT_NAME	UPDATE_RULE	DELETE_RULE
+fk_student_class_test	CASCADE	RESTRICT
+ClassID	StudentCount
+C01	2
+C02	1
+C03	1
+C04	0
+DeptID	StudentCount
+D01	3
+D02	1
+ClubID	StudentCount
+K01	2
+K02	1
+K03	0
+students	memberships
+4	3
+trigger_count
+3
+procedure_count
+1

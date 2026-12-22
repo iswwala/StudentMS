@@ -1,0 +1,3 @@
+sp_ChangeClassID failed: errno=1644
+sp_ChangeClassID failed: errno=1644
+sp_ChangeClassID failed: errno=1644
