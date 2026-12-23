@@ -1,0 +1,103 @@
+:root {
+  --sms-primary: #2f5fd0;
+  --sms-bg: #f4f6fb;
+  --sms-text: #1f2937;
+  --sms-text-muted: #6b7280;
+  --sms-border: #e3e8f2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+  background: var(--sms-bg);
+  color: var(--sms-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 通用页面容器 */
+.page {
+  padding: 20px 24px 32px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.page-desc {
+  margin: 0;
+  color: var(--sms-text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid var(--sms-border);
+  box-shadow: 0 2px 10px rgba(31, 41, 55, 0.04);
+  padding: 18px 20px;
+}
+
+.card + .card {
+  margin-top: 16px;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.hint {
+  color: var(--sms-text-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.hint-warn {
+  color: #b45309;
+}

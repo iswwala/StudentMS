@@ -24,3 +24,11 @@ dist/
 .DS_Store
 Thumbs.db
 desktop.ini
+.dsh-acl-recovery
+
+# 运行时目录（依赖与日志，不入库）
+.runtime/
+.npm-cache/
+
+# 沙箱内构建副本（与 frontend/ 重复，仅本地验证用，不入库）
+frontend-build/

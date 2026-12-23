@@ -1,7 +1,7 @@
 -- ============================================================
--- 07_test.sql —— 数据库高级对象（视图 / 触发器 / 存储过程）测试脚本
+-- 08_test.sql —— 数据库高级对象（视图 / 触发器 / 存储过程）测试脚本
 --
--- 执行前提：已按顺序执行建库、建表脚本以及 04、05、06 脚本。
+-- 执行前提：已按顺序执行建库、建表脚本以及 04、05、06、07 脚本。
 -- 说明：
 --   1. 测试数据均以 TD / TC / TS / TCL 开头，脚本开头和结尾都会清理，不影响正式数据；
 --   2. 建议在 DBeaver 中选中 student_management 数据库后分段执行，并对照注释中的“期望结果”；
@@ -76,23 +76,27 @@ SELECT ClubID, ClubName, StudentCount FROM v_ClubStudentCount
  WHERE ClubID LIKE 'TCL%' ORDER BY ClubID;
 
 -- ---------- 4. 存储过程 sp_ChangeClassID 测试 ----------
+-- 过程签名：sp_ChangeClassID(IN 旧班号, IN 新班号, OUT 人数)
+-- OUT 参数用会话变量 @student_count 接收，调用后读取。
 -- 当前 TS01 在 TC03（1 人）
-CALL sp_ChangeClassID('TC03', 'TC09');
--- 期望：返回结果集 student_count=1；TC03 不存在、TC09 人数=1；TS01 的 ClassID 已变成 TC09
-SELECT '4.1 班号修改 TC03 -> TC09' AS step;
+SET @student_count = NULL;
+CALL sp_ChangeClassID('TC03', 'TC09', @student_count);
+-- 期望：@student_count=1；TC03 不存在、TC09 人数=1；TS01 的 ClassID 已变成 TC09
+SELECT '4.1 班号修改 TC03 -> TC09' AS step, @student_count AS student_count;
 SELECT ClassID, StudentCount FROM Class WHERE ClassID IN ('TC03', 'TC09');
 SELECT StudentID, ClassID FROM Student WHERE StudentID = 'TS01';
 
-CALL sp_ChangeClassID('TC09', 'TC03');
--- 期望：返回结果集 student_count=1；班号已改回 TC03，TS01 的 ClassID=TC03
-SELECT '4.2 班号改回 TC09 -> TC03' AS step;
+SET @student_count = NULL;
+CALL sp_ChangeClassID('TC09', 'TC03', @student_count);
+-- 期望：@student_count=1；班号已改回 TC03，TS01 的 ClassID=TC03
+SELECT '4.2 班号改回 TC09 -> TC03' AS step, @student_count AS student_count;
 SELECT ClassID, StudentCount FROM Class WHERE ClassID = 'TC03';
 SELECT StudentID, ClassID FROM Student WHERE StudentID = 'TS01';
 
 -- 异常情况（一次只取消一行注释单独执行，预期报错且数据不变）：
--- CALL sp_ChangeClassID('NOT_EXIST', 'TC09');  -- 预期报错：旧班号不存在
--- CALL sp_ChangeClassID('TC03', 'TC01');       -- 预期报错：新班号已存在
--- CALL sp_ChangeClassID('TC03', 'TC03');       -- 预期报错：新班号不能与旧班号相同
+-- CALL sp_ChangeClassID('NOT_EXIST', 'TC09', @student_count);  -- 预期报错：旧班号不存在
+-- CALL sp_ChangeClassID('TC03', 'TC01', @student_count);       -- 预期报错：新班号已存在
+-- CALL sp_ChangeClassID('TC03', 'TC03', @student_count);       -- 预期报错：新班号不能与旧班号相同
 
 -- ---------- 5. 游标存储过程 sp_CheckDepartmentCount 测试 ----------
 -- 故意把 TD02 的人数改错，再调用过程核验

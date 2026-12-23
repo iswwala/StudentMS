@@ -58,7 +58,8 @@ StudentManagementSystem/
 │   ├── 04_create_views.sql
 │   ├── 05_create_triggers.sql
 │   ├── 06_create_procedures.sql
-│   ├── 07_test.sql
+│   ├── 07_create_cursor_procedures.sql
+│   ├── 08_test.sql
 │   └── er/
 │
 ├── backend/
@@ -689,7 +690,8 @@ git push -u origin feature/student-api
 04_create_views.sql
 05_create_triggers.sql
 06_create_procedures.sql
-07_test.sql
+07_create_cursor_procedures.sql
+08_test.sql
 ```
 
 ### 后端

@@ -1,0 +1,252 @@
+/* ==========================================================================
+   StudentMS v2 —— 设计令牌与全局基础样式
+   风格定位：教务管理后台内部工具。可信、可扫读、可长时间使用。
+   明确：无渐变、无玻璃拟态、无装饰阴影、无大圆角、无装饰插画。
+   ========================================================================== */
+
+:root {
+  /* 颜色 */
+  --c-primary: #2f6fed;
+  --c-primary-hover: #255bd0;
+  --c-primary-soft: #eaf1fe;
+  --c-danger: #d64545;
+  --c-success: #2e8b57;
+  --c-warning: #b7791f;
+
+  --c-bg: #f7f8fa;
+  --c-surface: #ffffff;
+  --c-border: #e3e6eb;
+  --c-border-strong: #d0d5dd;
+
+  --c-text: #1f2329;
+  --c-text-secondary: #5c6370;
+  --c-text-disabled: #a0a6b0;
+
+  /* 尺寸 */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --control-h: 32px;
+  --row-h: 42px;
+
+  /* 动效：仅 150ms hover/focus */
+  --transition: 150ms ease;
+
+  /* 阴影：仅弹层 */
+  --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', 'Hiragino Sans GB', Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 页面骨架：标题行 → 筛选区 → 表格 → 分页 ---------- */
+
+.page {
+  padding: 20px 24px 32px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.page-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--c-text-secondary);
+  line-height: 1.6;
+}
+
+/* 筛选区：一行内联，不做大卡片 */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.filter-bar .el-input,
+.filter-bar .el-select {
+  width: 220px;
+}
+
+.filter-bar + .filter-bar {
+  margin-top: 0;
+}
+
+/* 当前筛选条件提示 */
+.filter-active {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--c-text-secondary);
+}
+
+/* 卡片/区块：用边框分隔，不用阴影 */
+.panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.panel + .panel {
+  margin-top: 12px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 表格里的小号等宽编号 */
+.mono {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13px;
+}
+
+.muted {
+  color: var(--c-text-secondary);
+  font-size: 12px;
+}
+
+/* 分页右对齐 */
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/* 空状态：一行文字 + 一个主操作 */
+.empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--c-text-secondary);
+  font-size: 13px;
+}
+
+/* ---------- Element Plus 变量对齐（覆盖默认紫蓝，确保全站同一主色） ---------- */
+:root {
+  --el-color-primary: #2f6fed;
+  --el-color-primary-light-3: #6d9bf3;
+  --el-color-primary-light-5: #9cbaf7;
+  --el-color-primary-light-7: #c4d8fb;
+  --el-color-primary-light-8: #d9e6fd;
+  --el-color-primary-light-9: #ecf2fe;
+  --el-color-primary-dark-2: #255bd0;
+  --el-color-danger: #d64545;
+  --el-color-success: #2e8b57;
+  --el-color-warning: #b7791f;
+  --el-border-color: #e3e6eb;
+  --el-border-radius-base: 4px;
+  --el-border-radius-small: 4px;
+  --el-text-color-primary: #1f2329;
+  --el-text-color-regular: #3d424d;
+  --el-text-color-secondary: #5c6370;
+  --el-text-color-placeholder: #a0a6b0;
+  --el-bg-color-page: #f7f8fa;
+  --el-font-size-base: 14px;
+}
+
+/* 表格：表头浅灰底、行高 42px、hover 浅灰，操作列右对齐 */
+.el-table {
+  --el-table-border-color: var(--c-border);
+  --el-table-header-bg-color: #f2f4f7;
+  --el-table-header-text-color: #5c6370;
+  --el-table-row-hover-bg-color: #f7f8fa;
+  font-size: 13px;
+}
+
+.el-table th.el-table__cell {
+  height: 40px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0;
+}
+
+.el-table td.el-table__cell {
+  height: var(--row-h);
+  padding: 0;
+}
+
+/* 输入框 / 选择框高度 32px */
+.el-input__wrapper,
+.el-select__wrapper {
+  min-height: var(--control-h);
+}
+
+.el-button {
+  font-size: 13px;
+}
+
+.el-button--small {
+  font-size: 12px;
+}
+
+/* 弹窗：圆角 6px、方向遮罩、仅弹层有阴影 */
+.el-dialog {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+}
+
+.el-overlay {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.el-dialog__header {
+  padding: 16px 20px 8px;
+  margin-right: 0;
+}
+
+.el-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.el-dialog__body {
+  padding: 8px 20px 16px;
+}
+
+.el-dialog__footer {
+  padding: 8px 20px 16px;
+}

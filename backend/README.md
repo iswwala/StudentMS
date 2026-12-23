@@ -24,13 +24,17 @@ CREATE DATABASE IF NOT EXISTS student_management DEFAULT CHARACTER SET utf8mb4;
 ```text
 01_create_database.sql  →  02_create_tables.sql  →  03_insert_data.sql
 → 04_create_views.sql   →  05_create_triggers.sql →  06_create_procedures.sql
+→ 07_create_cursor_procedures.sql
 ```
 
 - `04_create_views.sql` 创建学会人数统计视图 `v_ClubStudentCount`；
 - `05_create_triggers.sql` 创建学生新增 / 删除 / 转班的人数维护触发器；
-- B 分支当前的 `database/06_create_procedures.sql` 只有 B 的 3 参数 OUT 版 `sp_ChangeClassID`；C 的 `sp_CheckDepartmentCount` 尚需由 C 追加合并。测试库的 `Student.ClassID ON UPDATE CASCADE` 目前通过 `database/tests/migrations/` 的**测试迁移**实现，公共 `02_create_tables.sql` 尚未修改，仍需 A/C 批准；
-- 可选：执行 `07_test.sql` 按注释中的“期望结果”验证视图、触发器、存储过程；
-- 注意：`StudentCount` 由触发器维护。如果 `03_insert_data.sql` 在 `05_create_triggers.sql` 之前执行，数据脚本里的 `StudentCount` 必须与插入的学生数一致；否则请改为先执行 `04/05/06` 再执行 `03`（触发器会从 0 自动累加人数）。
+- `06_create_procedures.sql` 创建存储过程 `sp_ChangeClassID`（3 参数：2 IN + 1 OUT）；
+- `07_create_cursor_procedures.sql` 创建游标存储过程 `sp_CheckDepartmentCount`（系人数核验）；
+  **两个过程文件都要执行**，否则「系人数核验」接口会报存储过程不存在；
+- `Student.ClassID -> Class.ClassID` 的 `ON UPDATE CASCADE` 已直接写在 `02_create_tables.sql` 中；
+- 可选：执行 `08_test.sql` 按注释中的“期望结果”验证视图、触发器、存储过程；
+- 注意：`StudentCount` 由触发器维护。如果 `03_insert_data.sql` 在 `05_create_triggers.sql` 之前执行，数据脚本里的 `StudentCount` 必须与插入的学生数一致；该脚本末尾也会按实际数据统一重算一遍，因此两种顺序都可以。
 
 ## 3. 配置并启动后端
 
