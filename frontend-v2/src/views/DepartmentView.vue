@@ -3,9 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">系管理</h1>
-        <p class="page-sub">
-          系基本信息维护；人数由触发器维护。人数不一致时可在「系人数核验」中修正。
-        </p>
       </div>
       <el-button v-if="activeTab === 'list'" type="primary" @click="openCreate">
         <el-icon><Plus /></el-icon>
@@ -119,7 +116,6 @@
               </template>
             </el-table-column>
           </el-table>
-          <p class="hint-text">以上系的 Department.StudentCount 已在数据库中改为实际人数。</p>
         </div>
 
         <div class="panel">
@@ -146,16 +142,6 @@
           </el-table>
         </div>
 
-        <div class="panel">
-          <h3 class="panel-title" style="margin-bottom: 8px">验证自动修正</h3>
-          <p class="hint-text" style="margin: 0 0 8px">
-            正常核验结果为空。想演示自动修正，先在 MySQL 中改坏一个系的人数，再点「开始核验」：
-          </p>
-          <pre class="code-block">UPDATE Department SET StudentCount = 99 WHERE DeptID = 'D01';</pre>
-          <p class="hint-text" style="margin: 8px 0 0">
-            核验后会返回该系的原人数与实际人数，并把它改回实际值。
-          </p>
-        </div>
       </el-tab-pane>
     </el-tabs>
 
@@ -167,10 +153,9 @@
       @closed="resetForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="系号" prop="dept_id">
+        <el-form-item v-if="!isEdit" label="系号" prop="dept_id">
           <el-input
             v-model="form.dept_id"
-            :disabled="isEdit"
             placeholder="例如 D01"
             maxlength="20"
           />

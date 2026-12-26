@@ -3,9 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">学会管理</h1>
-        <p class="page-sub">
-          学会基本信息维护；人数由视图 v_ClubStudentCount 实时统计。
-        </p>
       </div>
       <el-button v-if="activeTab === 'list'" type="primary" @click="openCreate">
         <el-icon><Plus /></el-icon>
@@ -127,10 +124,9 @@
       @closed="resetForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="学会编号" prop="club_id">
+        <el-form-item v-if="!isEdit" label="学会编号" prop="club_id">
           <el-input
             v-model="form.club_id"
-            :disabled="isEdit"
             placeholder="例如 CL01"
             maxlength="20"
           />

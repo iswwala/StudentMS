@@ -3,9 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">学生列表</h1>
-        <p class="page-sub">
-          新增、修改、删除后，班级与系的人数由数据库触发器自动维护。
-        </p>
       </div>
       <el-button type="primary" @click="openCreate">
         <el-icon><Plus /></el-icon>
@@ -31,7 +28,7 @@
         <el-option
           v-for="c in classOptions"
           :key="c.class_id"
-          :label="`${c.class_id} · ${c.major_name} · ${c.enrollment_year}`"
+          :label="`${c.class_id} ${c.major_name} ${c.enrollment_year}`"
           :value="c.class_id"
         />
       </el-select>
@@ -70,7 +67,7 @@
           <template #default="{ row }">
             <span class="mono">{{ row.class_id }}</span>
             <span v-if="classInfo(row.class_id)" class="muted">
-              · {{ classInfo(row.class_id).major_name }}
+              {{ classInfo(row.class_id).major_name }}
               {{ classInfo(row.class_id).enrollment_year }}
             </span>
           </template>
@@ -78,7 +75,7 @@
         <el-table-column label="所属系" min-width="160">
           <template #default="{ row }">
             <span class="mono">{{ deptIdOf(row) || '—' }}</span>
-            <span v-if="deptNameOf(row)" class="muted"> · {{ deptNameOf(row) }}</span>
+            <span v-if="deptNameOf(row)" class="muted"> {{ deptNameOf(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="宿舍区" width="150">
@@ -126,11 +123,10 @@
       @closed="resetForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="学号" prop="student_id">
+        <el-form-item v-if="!isEdit" label="学号" prop="student_id">
           <el-input
             v-model="form.student_id"
-            :disabled="isEdit"
-            placeholder="例如 S001"
+            placeholder="例如 24019100610"
             maxlength="20"
           />
         </el-form-item>
@@ -153,11 +149,10 @@
             <el-option
               v-for="c in classOptions"
               :key="c.class_id"
-              :label="`${c.class_id} · ${c.major_name} · 当前 ${c.student_count} 人`"
+              :label="`${c.class_id} ${c.major_name} 当前 ${c.student_count} 人`"
               :value="c.class_id"
             />
           </el-select>
-          <div v-if="isEdit" class="form-hint">修改所属班级即转班，人数由触发器自动调整。</div>
         </el-form-item>
         <el-form-item label="宿舍区" prop="dorm_area_override">
           <el-input
@@ -238,16 +233,6 @@
             <dd>{{ deptInfo(detailRow)?.dorm_area || '—' }}</dd>
           </dl>
         </section>
-
-        <p class="detail-source">
-          宿舍区来源：
-          <template v-if="isOverride(detailRow)">
-            学生个人设置（DormAreaOverride = {{ detailRow.dorm_area_override }}）
-          </template>
-          <template v-else>
-            沿 Student → Class → Department 取系默认值
-          </template>
-        </p>
       </div>
     </el-dialog>
   </div>
@@ -532,14 +517,5 @@ watch(
   margin: 0;
   color: var(--c-text);
   word-break: break-all;
-}
-
-.detail-source {
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-border);
-  font-size: 12px;
-  color: var(--c-text-secondary);
-  line-height: 1.6;
 }
 </style>

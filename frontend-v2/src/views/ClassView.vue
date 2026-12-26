@@ -3,9 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">班级管理</h1>
-        <p class="page-sub">
-          班级基本信息维护；人数由触发器维护。班号修改通过存储过程 sp_ChangeClassID 完成。
-        </p>
       </div>
       <el-button v-if="activeTab === 'list'" type="primary" @click="openCreate">
         <el-icon><Plus /></el-icon>
@@ -34,7 +31,7 @@
             <el-option
               v-for="d in deptOptions"
               :key="d.dept_id"
-              :label="`${d.dept_id} · ${d.dept_name}`"
+              :label="`${d.dept_id} ${d.dept_name}`"
               :value="d.dept_id"
             />
           </el-select>
@@ -71,7 +68,7 @@
         <el-table-column label="所属系" min-width="170">
           <template #default="{ row }">
             <span class="mono">{{ row.dept_id }}</span>
-            <span v-if="deptLabel(row.dept_id)" class="muted"> · {{ deptLabel(row.dept_id) }}</span>
+            <span v-if="deptLabel(row.dept_id)" class="muted"> {{ deptLabel(row.dept_id) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="人数" width="80" align="center">
@@ -104,9 +101,6 @@
       <!-- ============ 班号修改（原独立页面，并入此处） ============ -->
       <el-tab-pane label="班号修改" name="change-id">
         <div class="change-wrap">
-          <p class="hint-block">
-            调用存储过程 sp_ChangeClassID。只改同一个班的班号，学生仍属于原班，人数不变。
-          </p>
           <el-form ref="changeFormRef" :model="changeForm" :rules="changeRules" label-width="80px">
             <el-form-item label="旧班号" prop="old_class_id">
               <el-select
@@ -118,7 +112,7 @@
                 <el-option
                   v-for="c in allClasses"
                   :key="c.class_id"
-                  :label="`${c.class_id} · ${c.major_name} · ${c.enrollment_year} · ${c.student_count} 人`"
+                  :label="`${c.class_id} ${c.major_name} ${c.enrollment_year} ${c.student_count} 人`"
                   :value="c.class_id"
                 />
               </el-select>
@@ -140,8 +134,8 @@
           </el-form>
 
           <p v-if="changeForm.old_class_id && changeSelectedClass" class="class-info">
-            当前班级：{{ changeForm.old_class_id }} · {{ changeSelectedClass.major_name }} ·
-            {{ changeSelectedClass.enrollment_year }} 级 · {{ changeSelectedClass.student_count }} 人
+            当前班级：{{ changeForm.old_class_id }} {{ changeSelectedClass.major_name }}
+            {{ changeSelectedClass.enrollment_year }} 级 {{ changeSelectedClass.student_count }} 人
           </p>
         </div>
 
@@ -152,11 +146,7 @@
           show-icon
           style="margin-top: 12px"
           :title="`班号修改成功：${changeResult.oldClassId} → ${changeResult.newClassId}，该班 ${changeResult.student_count} 人`"
-        >
-          <template #default>
-            <span class="result-note">学生仍属于同一个班，班级和系人数保持不变。</span>
-          </template>
-        </el-alert>
+        />
 
         <el-alert
           v-if="changeError"
@@ -177,14 +167,12 @@
       @closed="resetForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="班号" prop="class_id">
+        <el-form-item v-if="!isEdit" label="班号" prop="class_id">
           <el-input
             v-model="form.class_id"
-            :disabled="isEdit"
-            placeholder="例如 C01"
+            placeholder="例如 C2491"
             maxlength="20"
           />
-          <div v-if="isEdit" class="form-hint">班号是主键，改班号请用「班号修改」。</div>
         </el-form-item>
         <el-form-item label="专业名称" prop="major_name">
           <el-input v-model="form.major_name" placeholder="专业名称" maxlength="100" />
@@ -209,7 +197,7 @@
             <el-option
               v-for="d in deptOptions"
               :key="d.dept_id"
-              :label="`${d.dept_id} · ${d.dept_name}`"
+              :label="`${d.dept_id} ${d.dept_name}`"
               :value="d.dept_id"
             />
           </el-select>

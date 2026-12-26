@@ -1,7 +1,9 @@
-﻿# 停止 StudentMS 的前后端服务（结束占用 8000 / 5173 端口的进程）
+﻿# 停止 StudentMS 的前后端服务
+#   - 后端 FastAPI：8000
+#   - 前端 v2：5175（如你仍开着旧版 v1 的 5173，这里也一并清掉）
 $ErrorActionPreference = 'SilentlyContinue'
 
-foreach ($port in 8000, 5173) {
+foreach ($port in 8000, 5175, 5173) {
     $conns = Get-NetTCPConnection -LocalPort $port -State Listen
     if (-not $conns) {
         Write-Host "端口 $port 没有监听进程" -ForegroundColor Gray

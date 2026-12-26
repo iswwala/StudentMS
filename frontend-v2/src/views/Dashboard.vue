@@ -3,50 +3,32 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">系统首页</h1>
-        <p class="page-sub">数据来自各列表接口的 total 与学会人数统计视图。</p>
       </div>
       <el-button :loading="loading" @click="loadAll">刷新</el-button>
     </div>
 
     <div class="stat-row">
-      <div v-for="card in statCards" :key="card.key" class="stat-item" @click="card.to && router.push(card.to)">
+      <div
+        v-for="card in statCards"
+        :key="card.key"
+        class="stat-item"
+        @click="card.to && router.push(card.to)"
+      >
         <div class="stat-label">{{ card.label }}</div>
         <div class="stat-value">{{ card.value }}<span class="stat-unit">{{ card.unit }}</span></div>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h3 class="panel-title">各学会人数</h3>
-        <el-button
-          text
-          size="small"
-          @click="router.push({ path: '/clubs', query: { tab: 'statistics' } })"
-        >
-          查看统计
-        </el-button>
+    <div class="entry-row">
+      <div
+        v-for="entry in entries"
+        :key="entry.title"
+        class="entry"
+        @click="router.push(entry.to)"
+      >
+        <div class="entry-title">{{ entry.title }}</div>
+        <div class="entry-desc">{{ entry.desc }}</div>
       </div>
-      <el-table v-loading="loading" :data="clubStats" border stripe empty-text="暂无学会数据">
-        <el-table-column prop="club_id" label="学会编号" width="120" />
-        <el-table-column prop="club_name" label="学会名称" min-width="200" />
-        <el-table-column label="人数" width="90" align="right">
-          <template #default="{ row }">{{ row.student_count }}</template>
-        </el-table-column>
-      </el-table>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head">
-        <h3 class="panel-title">各系人数</h3>
-        <el-button text size="small" @click="router.push('/departments')">查看系列表</el-button>
-      </div>
-      <el-table v-loading="loading" :data="deptStats" border stripe empty-text="暂无系数据">
-        <el-table-column prop="dept_id" label="系号" width="120" />
-        <el-table-column prop="dept_name" label="系名" min-width="200" />
-        <el-table-column label="人数" width="90" align="right">
-          <template #default="{ row }">{{ row.student_count }}</template>
-        </el-table-column>
-      </el-table>
     </div>
   </div>
 </template>
@@ -57,14 +39,12 @@ import { useRouter } from 'vue-router'
 import { getStudents } from '@/api/students'
 import { getClasses } from '@/api/classes'
 import { getAllDepartments } from '@/api/departments'
-import { getClubs, getClubStatistics } from '@/api/clubs'
+import { getClubs } from '@/api/clubs'
 
 const router = useRouter()
 
 const loading = ref(false)
 const counts = ref({ students: 0, classes: 0, departments: 0, clubs: 0 })
-const clubStats = ref([])
-const deptStats = ref([])
 
 const statCards = computed(() => [
   { key: 'students', label: '学生总数', value: counts.value.students, unit: '人', to: '/students' },
@@ -72,6 +52,13 @@ const statCards = computed(() => [
   { key: 'departments', label: '系总数', value: counts.value.departments, unit: '个', to: '/departments' },
   { key: 'clubs', label: '学会总数', value: counts.value.clubs, unit: '个', to: '/clubs' },
 ])
+
+const entries = [
+  { title: '学生管理', desc: '查询、新增、修改、删除学生', to: '/students' },
+  { title: '班级管理', desc: '班级信息维护、班号修改', to: '/classes' },
+  { title: '系管理', desc: '系信息维护、系人数核验', to: '/departments' },
+  { title: '学会管理', desc: '学会信息维护、学会人数统计', to: '/clubs' },
+]
 
 async function loadAll() {
   loading.value = true
@@ -88,8 +75,6 @@ async function loadAll() {
       departments: Array.isArray(d) ? d.length : 0,
       clubs: Number(cl?.total || 0),
     }
-    deptStats.value = Array.isArray(d) ? d : []
-    clubStats.value = (await getClubStatistics().catch(() => [])) || []
   } finally {
     loading.value = false
   }
@@ -103,7 +88,7 @@ onMounted(loadAll)
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .stat-item {
@@ -138,8 +123,40 @@ onMounted(loadAll)
   margin-left: 3px;
 }
 
+.entry-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.entry {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+
+.entry:hover {
+  border-color: var(--c-border-strong);
+}
+
+.entry-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.entry-desc {
+  font-size: 12px;
+  color: var(--c-text-secondary);
+  line-height: 1.5;
+}
+
 @media (max-width: 900px) {
-  .stat-row {
+  .stat-row,
+  .entry-row {
     grid-template-columns: repeat(2, 1fr);
   }
 }
